@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trade Journal</title>
-<meta name="description" content="A private trading journal for two traders, founded by Suraj and Somnath. Each trader signs in with their own ID and password, checked against a Google Sheet, logs trades with the pair, direction, entry, stop loss, take profit, result and reason, and attaches chart screenshots. A new profit affirmation appears each time the page is opened. Midnight black and soft gold design with an elegant display serif, like a private bank or luxury brand. Also known as a trade log or trading diary.">
+<meta name="description" content="A private trading journal for two traders, founded by Suraj and Somnath. Each trader signs in with their own ID and password, checked against a Google Sheet, logs trades with the pair, direction, entry, stop loss, take profit, result and reason, and attaches chart screenshots. A new profit affirmation appears each time the page is opened. Midnight black and soft gold design with clean Inter type, like a private bank or luxury brand. Also known as a trade log or trading diary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0c0d10;--panel:#121318;--panel2:#17181e;--line:#24252c;--ink:#f3efe6;--grey:#8f8a7c;--gold:#c9a54c;--gold2:#e2c477;--win:#43c98b;--loss:#ef6b74;--serif:"DM Serif Display",Georgia,serif}
+:root{color-scheme:dark;--bg:#0c0d10;--panel:#121318;--panel2:#17181e;--line:#24252c;--ink:#f3efe6;--grey:#8f8a7c;--gold:#c9a54c;--gold2:#e2c477;--win:#43c98b;--loss:#ef6b74;--serif:Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.025em;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
 [hidden]{display:none!important}
-.logo{font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.02em}.logo span{color:var(--gold)}
+.logo{font-family:var(--serif);font-size:21px;font-weight:700;letter-spacing:-.02em}.logo span{color:var(--gold)}
 .btn{min-height:44px;padding:0 18px;border:1px solid var(--line);background:transparent;font-weight:500;border-radius:10px;transition:border-color .2s,background .2s}
 .btn:hover{border-color:var(--gold)}
 .btn.red{background:var(--gold);border-color:var(--gold);color:#1c1606;font-weight:700}
@@ -28,7 +28,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn:disabled{opacity:.5;cursor:default}
 .qnext{min-height:36px;padding:0 14px;border:1px solid rgba(201,165,76,.5);background:transparent;color:var(--gold);border-radius:99px;font-size:13px;font-weight:500}
 .qnext:hover{background:rgba(201,165,76,.1)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.ring,.tick{stroke-dashoffset:0!important}.wel{opacity:1!important;transform:none!important}.pbar i{width:100%!important}}
 </style>
 </head>
 <body>
@@ -40,16 +40,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .lgl>:not(.rings){position:relative}
 .aff .rule{width:40px;height:1px;background:var(--gold);margin-bottom:18px}
 .aff .k{font-size:13px;color:var(--gold);letter-spacing:.04em}
-.aff blockquote{margin:12px 0 22px;font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(30px,4.2vw,54px);line-height:1.12;max-width:16ch}
+.aff blockquote{margin:12px 0 22px;font-family:var(--serif);font-weight:700;letter-spacing:-.035em;font-size:clamp(30px,4vw,52px);line-height:1.1;max-width:17ch}
 .aff .meta{display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--grey);font-size:14px}
 .found{color:var(--grey);font-size:14px}.found b{color:var(--ink);font-weight:500}
 .lgr{background:var(--panel);border-left:1px solid var(--line);display:grid;place-items:center;padding:40px 32px}
 #loginForm{width:min(400px,100%)}
-#loginForm h3{font-size:36px}
+#loginForm h3{font-size:30px}
 #loginForm .sub{color:var(--grey);margin:6px 0 24px;font-size:15px}
 .ids{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .ids button{text-align:left;padding:12px 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:64px;transition:border-color .2s}
-.ids button b{display:block;font-family:var(--serif);font-size:21px;font-weight:400;line-height:1.1}
+.ids button b{display:block;font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.2}
 .ids button span{font-size:12px;color:var(--grey)}
 .ids button.on,.ids button:hover{border-color:var(--gold)}
 label{display:block;font-size:13px;font-weight:500;color:var(--grey);margin:16px 0 6px}
@@ -59,6 +59,37 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .msg{min-height:22px;margin:12px 0 0;font-size:14px;color:var(--loss)}
 .msg.ok{color:var(--win)}
 .hint{font-size:13px;color:var(--grey);margin:14px 0 0}
+#loginForm{position:relative;animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.aff{animation:rise .8s .15s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.pw{position:relative}.pw input{padding-right:48px}
+.eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:transparent;color:var(--grey);border-radius:8px;display:grid;place-items:center;padding:0}
+.eye:hover{color:var(--gold)}
+.eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eye .slash{display:none}.eye[aria-pressed="true"] .slash{display:inline}
+.go{display:flex;align-items:center;justify-content:center;gap:10px}
+.spin{width:18px;height:18px;border:2px solid rgba(28,22,6,.3);border-top-color:#1c1606;border-radius:50%;animation:sp .7s linear infinite;display:none}
+.go.busy .spin{display:block}.go.busy .t{opacity:.75}
+@keyframes sp{to{transform:rotate(360deg)}}
+.lform{transition:opacity .35s,transform .35s}
+.lform.out{opacity:0;transform:translateY(-10px);pointer-events:none}
+.done{position:absolute;inset:0;display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .35s}
+.done.in{opacity:1}
+.done svg{width:84px;height:84px}
+.ring{stroke-dasharray:227;stroke-dashoffset:227}.tick{stroke-dasharray:50;stroke-dashoffset:50}
+.done.in .ring{animation:dr .6s ease-out forwards}.done.in .tick{animation:dr .35s .5s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.wel{margin-top:16px;opacity:0;transform:translateY(10px)}
+.done.in .wel{animation:up .5s .75s ease-out forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.wel b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.wel span{font-size:14px;color:var(--grey)}
+.pbar{height:3px;width:180px;background:var(--line);border-radius:3px;margin:16px auto 0;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--gold)}
+.done.in .pbar i{animation:fill 1.1s .95s ease-in-out forwards}
+@keyframes fill{to{width:100%}}
+#app:not([hidden]),#band:not([hidden]),#top:not([hidden]){animation:fadein .6s ease-out both}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:860px){#login{grid-template-columns:minmax(0,1fr);min-height:0}.lgl{padding:32px 24px;gap:28px}.lgr{border-left:0;border-top:1px solid var(--line);padding:32px 24px}.rings{width:420px;height:420px;right:-200px;top:-160px}}
 </style>
 <section id="login">
@@ -75,6 +106,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
   </div>
   <div class="lgr">
     <form id="loginForm" autocomplete="off">
+      <div class="lform" id="lform">
       <h3 id="loginTitle">Welcome back</h3>
       <p class="sub">Sign in to your private journal.</p>
       <div class="ids" id="idPick">
@@ -84,14 +116,24 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
       <label for="lid">Trader ID</label>
       <input id="lid" name="username" autocomplete="username" placeholder="somnath or suraj">
       <label for="lpw">Password</label>
-      <input id="lpw" type="password" autocomplete="current-password">
+      <div class="pw">
+        <input id="lpw" type="password" autocomplete="current-password">
+        <button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button>
+      </div>
       <div id="confirmRow" hidden>
         <label for="lpw2">Confirm new password</label>
         <input id="lpw2" type="password" autocomplete="new-password">
       </div>
       <p class="msg" id="lmsg" role="status"></p>
-      <button class="btn red" id="lbtn" style="width:100%;margin-top:6px">Sign in</button>
+      <button class="btn red go" id="lbtn" style="width:100%;margin-top:6px"><span class="spin" aria-hidden="true"></span><span class="t">Sign in</span></button>
       <p class="hint">Logins are checked live against the Trade Journal Logins Google Sheet.</p>
+      </div>
+      <div class="done" id="done" aria-hidden="true">
+        <div>
+          <svg viewBox="0 0 80 80"><circle class="ring" cx="40" cy="40" r="36" fill="none" stroke="#c9a54c" stroke-width="3" stroke-linecap="round" transform="rotate(-90 40 40)"/><path class="tick" d="M26 41 L36 51 L55 31" fill="none" stroke="#c9a54c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="wel"><b id="welName">Welcome back</b><span>Opening your journal…</span><div class="pbar"><i></i></div></div>
+        </div>
+      </div>
     </form>
   </div>
 </section>
@@ -104,7 +146,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 #band{background:var(--panel);border-bottom:1px solid var(--line)}
 #band .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding-block:18px}
 #band .k{font-size:12px;color:var(--gold);letter-spacing:.04em}
-#band .qtext{flex:1 1 320px;font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.4vw,26px);line-height:1.2}
+#band .qtext{flex:1 1 320px;font-family:var(--serif);font-weight:600;letter-spacing:-.02em;font-size:clamp(18px,2.1vw,22px);line-height:1.3}
 </style>
 <header id="top" hidden>
   <div class="wrap">
@@ -121,19 +163,19 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 <style>
 #app{padding-block:32px 64px}
 .hello{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:22px}
-.hello h2{font-size:clamp(34px,4.4vw,48px)}.hello h2 span{color:var(--gold);font-style:italic}
+.hello h2{font-size:clamp(34px,4.4vw,48px)}.hello h2 span{color:var(--gold)}
 .hello p{margin:0;color:var(--grey)}
 .bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line)}
 .tab{min-height:44px;padding:0 16px;border:0;border-bottom:2px solid transparent;background:none;font-weight:500;color:var(--grey);margin-bottom:-1px}
 .tab.on{color:var(--ink);border-color:var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:30px}
 .stats div{padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.stats b{display:block;font-family:var(--serif);font-size:clamp(30px,3.4vw,40px);font-weight:400;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.stats b{display:block;font-family:var(--serif);font-size:clamp(28px,3.2vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:lining-nums tabular-nums}
 .stats span{font-size:13px;color:var(--grey)}
 .pos{color:var(--win)}.neg{color:var(--loss)}
 .grid{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:28px;align-items:start}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
-.box h3{font-size:30px;margin-bottom:4px}
+.box h3{font-size:24px;margin-bottom:4px}
 #tradeForm{position:sticky;top:16px}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
@@ -160,11 +202,11 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .shot i{position:absolute;right:8px;bottom:8px;background:rgba(12,13,16,.85);color:var(--ink);font-style:normal;font-size:12px;padding:3px 9px;border-radius:99px}
 .cb{padding:18px 20px}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.top .pair{font-family:var(--serif);font-size:26px;font-weight:400;margin-right:4px;line-height:1}
+.top .pair{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:-.02em;margin-right:4px;line-height:1}
 .tag{font-size:12px;font-weight:500;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--grey)}
 .tag.Buy,.tag.Win{color:var(--win);border-color:rgba(67,201,139,.45)}
 .tag.Sell,.tag.Loss{color:var(--loss);border-color:rgba(239,107,116,.45)}
-.top .pnl{margin-left:auto;font-family:var(--serif);font-size:24px;font-weight:400}
+.top .pnl{margin-left:auto;font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .date{font-size:13px;color:var(--grey);margin-top:4px}
 .lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:14px 0 0;padding:12px 0;border-block:1px solid var(--line)}
 .lv div{margin:0}.lv dt{font-size:12px;color:var(--grey)}.lv dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -350,7 +392,7 @@ async function hash(id,pw){
 
 /* ---------- login ---------- */
 const lmsg=(t,ok)=>{const m=$("#lmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
-function setFirst(on){firstTime=on;$("#confirmRow").hidden=!on;$("#lbtn").textContent="Sign in"}
+function setFirst(on){firstTime=on;$("#confirmRow").hidden=!on}
 document.querySelectorAll("#idPick button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll("#idPick button").forEach(x=>x.classList.toggle("on",x===b));
   $("#lid").value=b.dataset.id;setFirst(false);lmsg("");$("#lpw").focus();
@@ -376,14 +418,23 @@ $("#loginForm").addEventListener("submit",async e=>{
   const id=$("#lid").value.trim().toLowerCase(),pw=$("#lpw").value;
   if(!id)return lmsg("Enter your trader ID.");
   if(!pw)return lmsg("Enter your password.");
-  const btn=$("#lbtn");btn.disabled=true;lmsg("Signing in…",true);
+  const btn=$("#lbtn");btn.disabled=true;btn.classList.add("busy");lmsg("");
   try{
     const j=await api("login",{id,pw});
     token=j.token;store.set("tj_token",token);
     Object.assign(TRADERS,j.traders||{});TRADERS[j.id]=j.name||j.id;store.set("tj_name",TRADERS[j.id]);
-    enter(j.id);
-  }catch(err){lmsg(err.code?err.message:"Couldn't reach the server. Check your internet connection and try again.")}
-  finally{btn.disabled=false}
+    $("#welName").textContent="Welcome back, "+TRADERS[j.id].replace(" Trader","");
+    $("#lform").classList.add("out");$("#done").classList.add("in");
+    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(()=>{enter(j.id);$("#lform").classList.remove("out");$("#done").classList.remove("in");btn.classList.remove("busy");btn.disabled=false},still?400:2100);
+  }catch(err){
+    btn.classList.remove("busy");btn.disabled=false;
+    lmsg(err.code?err.message:"Couldn't reach the server. Check your internet connection and try again.");
+  }
+});
+$("#eye").addEventListener("click",()=>{
+  const p=$("#lpw"),show=p.type==="password";p.type=show?"text":"password";
+  const b=$("#eye");b.setAttribute("aria-pressed",show);b.setAttribute("aria-label",show?"Hide password":"Show password");
 });
 
 function enter(id){
@@ -397,6 +448,7 @@ function enter(id){
 $("#logout").addEventListener("click",()=>{
   if(token)api("logout").catch(()=>{});
   token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;
+  $("#lpw").type="password";$("#eye").setAttribute("aria-pressed","false");$("#eye").setAttribute("aria-label","Show password");
   me=null;viewing=null;store.set("tj_me",null);store.set("tj_name",null);
   ["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=true);$("#login").hidden=false;
   resetForm();
