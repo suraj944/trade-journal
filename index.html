@@ -194,6 +194,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .fbtns{display:flex;gap:10px;margin-top:18px}.fbtns .btn{flex:1}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .filters>*{flex:1 1 150px;width:auto}
+.drange{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.drange label{margin:0;font-size:13px}
+.drange input{flex:1 1 150px;width:auto}
+.period{font-size:13px;color:var(--grey);margin:-18px 0 22px}
 .list{display:grid;gap:16px}
 .card{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .shot{position:relative;background:var(--panel2);min-height:160px;border:0;padding:0;display:block;width:100%}
@@ -221,6 +225,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
     <div class="hello"><h2>Welcome back, <span id="helloName"></span></h2><p id="helloLine"></p></div>
     <div class="bar" id="tabs" role="tablist"></div>
     <div class="stats" id="stats"></div>
+    <p class="period" id="period" hidden></p>
     <div class="grid">
 
       <form class="box" id="tradeForm" autocomplete="off">
@@ -267,6 +272,8 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
           <input id="qSearch" type="search" placeholder="Search pair or reason">
           <select id="qPair"><option value="">All pairs</option></select>
           <select id="qRes"><option value="">All results</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select>
+          <select id="qRange" aria-label="Date range"><option value="all">All dates</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="30">Last 30 days</option><option value="lastmonth">Last month</option><option value="custom">Custom range</option></select>
+          <div class="drange" id="dRange" hidden><label for="qFrom">From</label><input id="qFrom" type="date"><label for="qTo">To</label><input id="qTo" type="date"></div>
         </div>
         <div class="list" id="list"><p class="empty">Loading trades…</p></div>
       </section>
@@ -487,15 +494,17 @@ function renderStats(list){
 
 function render(){
   if(!me)return;
-  const all=mine();
+  const everything=mine(),[from,to,label]=dateRange();
+  const all=everything.filter(t=>(!from||(t.date||"")>=from)&&(!to||(t.date||"")<=to));
   renderStats(all);
+  const pe=$("#period");pe.hidden=!label;pe.textContent=label?"Showing "+label+" · "+all.length+" of "+everything.length+" trades":"";
   const pairs=[...new Set(all.map(t=>t.pair).filter(Boolean))].sort();
   const qp=$("#qPair"),cur=qp.value;
   qp.innerHTML='<option value="">All pairs</option>'+pairs.map(p=>`<option${p===cur?" selected":""}>${esc(p)}</option>`).join("");
   const q=$("#qSearch").value.trim().toLowerCase(),fr=$("#qRes").value,fp=qp.value;
   const list=all.filter(t=>(!fp||t.pair===fp)&&(!fr||t.result===fr)&&(!q||((t.pair||"")+" "+(t.reason||"")).toLowerCase().includes(q)));
   if(!loaded){$("#list").innerHTML='<p class="empty">Loading trades…</p>';return}
-  if(!all.length){$("#list").innerHTML=`<p class="empty">${viewing===me?"No trades yet. Add your first trade with the form.":"No trades logged by "+esc(TRADERS[viewing])+" yet."}</p>`;return}
+  if(!everything.length){$("#list").innerHTML='<p class="empty">No trades yet. Add your first trade with the form.</p>';return}
   if(!list.length){$("#list").innerHTML='<p class="empty">No trades match these filters.</p>';return}
   $("#list").innerHTML=list.map(card).join("");
 }
@@ -520,6 +529,23 @@ function card(t){
   </article>`;
 }
 
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function dateRange(){
+  const v=$("#qRange").value,n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=n.getDate();
+  if(v==="today"){const t=ymd(n);return[t,t,"today"]}
+  if(v==="week"){const off=(n.getDay()+6)%7;return[ymd(new Date(y,m,d-off)),ymd(n),"this week"]}
+  if(v==="month")return[ymd(new Date(y,m,1)),ymd(n),"this month"];
+  if(v==="30")return[ymd(new Date(y,m,d-29)),ymd(n),"the last 30 days"];
+  if(v==="lastmonth"){const a=new Date(y,m-1,1),b=new Date(y,m,0);return[ymd(a),ymd(b),a.toLocaleDateString("en-IN",{month:"long",year:"numeric"})]}
+  if(v==="custom"){
+    let f=$("#qFrom").value,t=$("#qTo").value;if(f&&t&&f>t)[f,t]=[t,f];
+    if(!f&&!t)return["","",""];
+    return[f,t,(f?fmtDate(f):"the start")+" to "+(t?fmtDate(t):"today")];
+  }
+  return["","",""];
+}
+$("#qRange").addEventListener("change",()=>{$("#dRange").hidden=$("#qRange").value!=="custom";render()});
+$("#qFrom").addEventListener("change",render);$("#qTo").addEventListener("change",render);
 $("#qSearch").addEventListener("input",render);$("#qPair").addEventListener("change",render);$("#qRes").addEventListener("change",render);
 
 /* ---------- form ---------- */
