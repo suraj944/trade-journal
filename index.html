@@ -248,9 +248,13 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
         <h3 id="formTitle">New trade</h3>
         <div class="row">
           <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
-          <div><label for="fPair">Trade pair</label><input id="fPair" list="pairs" placeholder="XAUUSD"></div>
+          <div><label for="fPair">Trade pair</label>
+            <div class="combo" id="pairCombo">
+              <input id="fPair" placeholder="Search pair" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="pairMenu" aria-autocomplete="list">
+              <button type="button" class="cbtn" id="pairBtn" tabindex="-1" aria-label="Show pairs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+              <div class="cmenu" id="pairMenu" role="listbox" hidden></div>
+            </div></div>
         </div>
-        <datalist id="pairs"></datalist>
         <label>Direction</label>
         <div class="seg" id="fDir">
           <button type="button" class="buy on" data-v="Buy">Buy</button>
@@ -388,6 +392,26 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
   #foot .wrap{padding-block:22px;justify-content:center;text-align:center}
 }
 @media(max-width:380px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.top .pnl{flex-basis:100%;margin-left:0}}
+
+.combo{position:relative}
+.combo input{padding-right:42px}
+.cbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--grey);display:grid;place-items:center;border-radius:8px;padding:0}
+.cbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.combo.open .cbtn svg{transform:rotate(180deg)}.combo.open .cbtn{color:var(--gold)}
+.combo.open input{border-color:var(--gold)}
+.cmenu{position:absolute;top:calc(100% + 6px);right:0;width:max(100%,290px);z-index:15;background:#15161b;border:1px solid #2c2d35;border-radius:14px;box-shadow:0 24px 50px -16px rgba(0,0,0,.85);max-height:330px;overflow:auto;padding:6px;animation:mfade .16s ease-out;scrollbar-width:thin;scrollbar-color:#33343d transparent}
+@keyframes mfade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cg{font-size:11px;font-weight:600;color:var(--grey);padding:10px 10px 4px;letter-spacing:.05em;text-transform:uppercase}
+.co{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:9px;cursor:pointer}
+.co b{font-size:14px;font-weight:600;letter-spacing:.01em}
+.co span{font-size:12px;color:var(--grey);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co.act{background:rgba(201,165,76,.13)}.co.act b{color:var(--gold2)}
+.co.sel b::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:8px;vertical-align:middle}
+.cempty{padding:16px;text-align:center;color:var(--grey);font-size:14px}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8a7c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+select:hover{border-color:#3a3b44}
+select option{background:#15161b;color:var(--ink)}
+@media(max-width:720px){.cmenu{width:100%;max-height:300px}}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -462,7 +486,14 @@ const QUOTES=[
 "Success in trading is already on its way to me.",
 "Today I choose discipline, and discipline chooses profit."
 ];
-const PAIRS=["XAUUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","EURJPY","AUDUSD","NZDUSD","USDCAD","USDCHF","XAGUSD","USOIL","BTCUSD","ETHUSD","NAS100","US30","SPX500","GER40","NIFTY","BANKNIFTY"];
+const PAIR_GROUPS=[
+  ["Metals & energy",[["XAUUSD","Gold"],["XAGUSD","Silver"],["USOIL","WTI crude oil"],["UKOIL","Brent crude oil"]]],
+  ["Forex majors",[["EURUSD","Euro / US dollar"],["GBPUSD","British pound / US dollar"],["USDJPY","US dollar / Japanese yen"],["USDCHF","US dollar / Swiss franc"],["AUDUSD","Australian dollar / US dollar"],["NZDUSD","NZ dollar / US dollar"],["USDCAD","US dollar / Canadian dollar"]]],
+  ["Forex crosses",[["GBPJPY","Pound / yen"],["EURJPY","Euro / yen"],["EURGBP","Euro / pound"],["AUDJPY","Aussie / yen"],["GBPAUD","Pound / Aussie"],["EURAUD","Euro / Aussie"],["CADJPY","Loonie / yen"]]],
+  ["Indices",[["NAS100","Nasdaq 100"],["US30","Dow Jones 30"],["SPX500","S&P 500"],["GER40","DAX 40"],["UK100","FTSE 100"],["NIFTY","Nifty 50"],["BANKNIFTY","Bank Nifty"]]],
+  ["Crypto",[["BTCUSD","Bitcoin"],["ETHUSD","Ethereum"],["SOLUSD","Solana"],["XRPUSD","XRP"]]]
+];
+const PAIR_NAME=Object.fromEntries(PAIR_GROUPS.flatMap(g=>g[1]));
 const TRADERS={somnath:"Somnath Trader",suraj:"Suraj Trader"};
 const SHEET_ID="1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg",SHEET_RANGE="Logins!A2:D",SHEET_SERVER="Google Sheets";
 const SHEET_URL="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
@@ -488,7 +519,6 @@ function showQuote(){
 showQuote();
 document.querySelectorAll(".qnext").forEach(b=>b.addEventListener("click",showQuote));
 
-$("#pairs").innerHTML=PAIRS.map(p=>`<option value="${p}">`).join("");
 
 let me=null,viewing=null,trades=[],loaded=false,token=null,poll=null;
 let editId=null,dir="Buy",firstTime=false,zoneOn="before";
@@ -670,6 +700,39 @@ function dateRange(){
 $("#qRange").addEventListener("change",()=>{$("#dRange").hidden=$("#qRange").value!=="custom";render()});
 $("#qFrom").addEventListener("change",render);$("#qTo").addEventListener("change",render);
 $("#qSearch").addEventListener("input",render);$("#qPair").addEventListener("change",render);$("#qRes").addEventListener("change",render);
+
+/* ---------- pair dropdown ---------- */
+{
+  const inp=$("#fPair"),menu=$("#pairMenu"),box=$("#pairCombo");let items=[],act=-1;
+  const recent=()=>{const seen=new Set(),out=[];for(const t of mine())if(t.pair&&!seen.has(t.pair)){seen.add(t.pair);out.push([t.pair,PAIR_NAME[t.pair]||"Used before"]);if(out.length>=4)break}return out};
+  function build(){
+    const q=inp.value.trim().toUpperCase(),ql=inp.value.trim().toLowerCase();
+    const match=([c,n])=>!q||c.includes(q)||n.toLowerCase().includes(ql);
+    const groups=[];const rc=recent().filter(match);if(rc.length&&!q)groups.push(["Recently used",rc]);
+    for(const[g,list]of PAIR_GROUPS){const m=list.filter(match);if(m.length)groups.push([g,m])}
+    items=[];let html="";
+    for(const[g,list]of groups){html+=`<div class="cg">${esc(g)}</div>`;for(const[c,n]of list){const i=items.length;items.push(c);html+=`<div class="co${c===inp.value.trim().toUpperCase()?" sel":""}" role="option" id="po${i}" data-i="${i}"><b>${esc(c)}</b><span>${esc(n)}</span></div>`}}
+    if(q&&!items.includes(q)&&/^[A-Z0-9.]{2,15}$/.test(q)){const i=items.length;items.push(q);html+=`<div class="cg">Other</div><div class="co" role="option" id="po${i}" data-i="${i}"><b>Use “${esc(q)}”</b><span>Custom pair</span></div>`}
+    if(!items.length)html='<div class="cempty">No pairs found</div>';
+    menu.innerHTML=html;act=items.length?0:-1;mark();
+  }
+  function mark(){menu.querySelectorAll(".co").forEach(e=>e.classList.toggle("act",+e.dataset.i===act));const a=menu.querySelector(".co.act");if(a){a.scrollIntoView({block:"nearest"});inp.setAttribute("aria-activedescendant",a.id)}else inp.removeAttribute("aria-activedescendant")}
+  function open(){if(!menu.hidden)return;build();menu.hidden=false;box.classList.add("open");inp.setAttribute("aria-expanded","true")}
+  function close(){menu.hidden=true;box.classList.remove("open");inp.setAttribute("aria-expanded","false")}
+  function pick(i){if(i<0||i>=items.length)return;inp.value=items[i];close();inp.dispatchEvent(new Event("change"))}
+  inp.addEventListener("focus",open);inp.addEventListener("click",open);
+  inp.addEventListener("input",()=>{inp.value=inp.value.toUpperCase();if(menu.hidden)open();else build()});
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="ArrowDown"){e.preventDefault();if(menu.hidden)open();else{act=Math.min(items.length-1,act+1);mark()}}
+    else if(e.key==="ArrowUp"){e.preventDefault();act=Math.max(0,act-1);mark()}
+    else if(e.key==="Enter"&&!menu.hidden&&act>=0){e.preventDefault();pick(act)}
+    else if(e.key==="Escape"||e.key==="Tab")close();
+  });
+  $("#pairBtn").addEventListener("click",()=>{if(menu.hidden){inp.focus();open()}else close()});
+  menu.addEventListener("mousedown",e=>e.preventDefault());
+  menu.addEventListener("click",e=>{const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
+  document.addEventListener("click",e=>{if(!box.contains(e.target))close()});
+}
 
 /* ---------- form ---------- */
 const fmsg=(t,ok)=>{const m=$("#fmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
