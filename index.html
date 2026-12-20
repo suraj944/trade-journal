@@ -151,7 +151,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 <header id="top" hidden>
   <div class="wrap">
     <div class="logo">Trade <span>Journal</span></div>
-    <span class="who">Signed in as <b id="who"></b></span>
+    <span class="who"><span class="wl">Signed in as </span><b id="who"></b></span>
     <a class="btn sm" id="pwBtn" href="https://docs.google.com/spreadsheets/d/1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg/edit" target="_blank" rel="noopener">Login sheet</a>
     <button class="btn sm" id="logout">Log out</button>
   </div>
@@ -244,6 +244,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
     <div class="grid">
 
       <form class="box" id="tradeForm" autocomplete="off">
+        <button type="button" class="ftog" id="ftog" aria-expanded="false"><span>+</span> Add a new trade</button>
         <h3 id="formTitle">New trade</h3>
         <div class="row">
           <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
@@ -261,7 +262,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
           <div><label for="fTp">Take profit</label><input id="fTp" type="number" step="any" inputmode="decimal"></div>
         </div>
         <div class="facts"><span>Risk : reward <b id="rr">-</b></span></div>
-        <div class="row3">
+        <div class="row3 lrp">
           <div><label for="fLot">Lot size</label><input id="fLot" type="number" step="any" inputmode="decimal"></div>
           <div><label for="fRes">Result</label>
             <select id="fRes"><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
@@ -335,6 +336,58 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 @media(max-width:620px){.sk{grid-template-columns:minmax(0,1fr)}.sk i{min-height:150px}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;z-index:20;padding:16px}
 .modal .box{width:min(400px,100%)}
+
+/* ---------- phone layout ---------- */
+.ftog{display:none}
+@media(max-width:720px){
+  .wrap{padding:0 16px}
+  #top .wrap{flex-wrap:nowrap;min-height:60px;gap:8px}
+  #top .logo{font-size:18px;white-space:nowrap}
+  .who{display:flex;align-items:center;max-width:34vw}
+  .who .wl{display:none}
+  .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+  #pwBtn{display:none}
+  #logout{min-height:34px;padding:0 12px;font-size:13px;flex:none}
+  #band .wrap{padding-block:14px;gap:6px 12px}
+  #band .k{flex:1 1 100%;font-size:11px}
+  #band .qtext{flex:1 1 0;font-size:16px;line-height:1.35}
+  #band .qnext{min-height:32px;padding:0 12px;font-size:12px;flex:none;align-self:flex-start}
+  #app{padding-block:22px 48px}
+  .hello{margin-bottom:16px;gap:6px}
+  .hello h2{font-size:30px}
+  .hello p{font-size:14px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:22px}
+  .stats div{padding:14px}
+  .stats div:last-child{grid-column:1/-1;order:-1;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:16px 18px;border-color:rgba(201,165,76,.35)}
+  .stats div:last-child b{font-size:34px}
+  .stats b{font-size:26px}
+  .period{margin:-12px 0 18px}
+  .grid{gap:18px}
+  .box{padding:18px;border-radius:14px}
+  .ftog{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:1px dashed rgba(201,165,76,.6);background:rgba(201,165,76,.06);color:var(--gold);border-radius:12px;font-weight:700;font-size:16px}
+  .ftog span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1c1606;font-size:18px;line-height:1}
+  #tradeForm:not(.fopen){padding:0;border:0;background:none;box-shadow:none}
+  #tradeForm:not(.fopen)>:not(.ftog){display:none!important}
+  #tradeForm.fopen .ftog{display:none}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .row3.lrp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row3.lrp>div:last-child{grid-column:1/-1}
+  input,select,textarea{min-height:46px}
+  .filters{gap:8px}
+  .filters>#qSearch{flex-basis:100%}
+  .filters>select{flex:1 1 calc(50% - 4px)}
+  .card{border-radius:14px}
+  .cb{padding:16px}
+  .top{gap:6px}
+  .top .pair{font-size:20px}
+  .tag{font-size:11px;padding:2px 8px}
+  .top .pnl{font-size:19px}
+  .lv{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+  .reason{font-size:15px}
+  .acts .btn{flex:1}
+  #foot .wrap{padding-block:22px;justify-content:center;text-align:center}
+}
+@media(max-width:380px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.top .pnl{flex-basis:100%;margin-left:0}}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -662,7 +715,8 @@ function resetForm(){
   $("#tradeForm").reset();$("#fDate").value=today();setDir("Buy");updRR();drawThumbs();
   $("#formTitle").textContent="New trade";$("#saveBtn").textContent="Save trade";$("#cancelEdit").hidden=true;fmsg("");
 }
-$("#cancelEdit").addEventListener("click",resetForm);
+$("#cancelEdit").addEventListener("click",()=>{resetForm();$("#tradeForm").classList.remove("fopen");$("#ftog").setAttribute("aria-expanded","false")});
+$("#ftog").addEventListener("click",()=>{const f=$("#tradeForm");f.classList.add("fopen");$("#ftog").setAttribute("aria-expanded","true");$("#cancelEdit").hidden=false;f.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("#fPair").focus({preventScroll:true}),350)});
 
 function startEdit(id){
   const t=trades.find(x=>x.id===id);if(!t||t.trader!==me)return;
@@ -672,7 +726,7 @@ function startEdit(id){
   $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl??"";$("#fReason").value=t.reason||"";
   Z.before.keep=[...(t.shots||[])];Z.after.keep=[...(t.shotsAfter||[])];drawThumbs();updRR();
   $("#formTitle").textContent="Edit trade";$("#saveBtn").textContent="Update trade";$("#cancelEdit").hidden=false;
-  $("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#tradeForm").classList.add("fopen");$("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 async function compress(file){
@@ -709,7 +763,7 @@ $("#tradeForm").addEventListener("submit",async e=>{
       result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots,shotsAfter}});
     busy(title,"Refreshing your journal…",(total+1.2)/steps);
     await loadTrades();
-    resetForm();
+    resetForm();$("#tradeForm").classList.remove("fopen");
     await busyDone(editing?"Trade updated":"Trade saved",pair+" · "+fmtDate(sd));
   }catch(err){busyHide();if(err.code!=="auth")fmsg("Could not save: "+(err&&err.message||err))}
   finally{btn.disabled=false}
