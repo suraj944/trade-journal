@@ -194,9 +194,10 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .zone .drop{padding:12px 8px;font-size:13px}
 .zone .thumbs div{width:64px;height:46px}
 @media(max-width:420px){.zones{grid-template-columns:minmax(0,1fr)}}
-.shot.shots2{display:grid;grid-template-columns:1fr 1fr;height:100%;min-height:160px;cursor:default}
+.shot.shots2{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:100%;min-height:240px;cursor:default}
 .shots2 .half{position:relative;display:block;width:100%;border:0;padding:0;background:var(--panel2);cursor:pointer;min-height:160px;overflow:hidden}
-.shots2 .half+.half{border-left:1px solid var(--line)}
+.shots2 .half{min-height:120px!important}.shots2 .half+.half{border-top:1px solid var(--line)}
+@media(max-width:620px){.shot.shots2{grid-template-columns:1fr 1fr;grid-template-rows:1fr;min-height:150px}.shots2 .half+.half{border-top:0;border-left:1px solid var(--line)}}
 .shots2 .half img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shots2 .half em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--grey)}
 .tagx{position:absolute;left:8px;top:8px;background:rgba(12,13,16,.85);color:var(--ink);font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;z-index:1}
