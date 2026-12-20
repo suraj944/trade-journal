@@ -241,7 +241,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
     <div class="bar" id="tabs" role="tablist"></div>
     <div class="stats" id="stats"></div>
     <p class="period" id="period" hidden></p>
-    <div class="grid">
+    <div class="grid" id="jGrid">
 
       <form class="box" id="tradeForm" autocomplete="off">
         <button type="button" class="ftog" id="ftog" aria-expanded="false"><span>+</span> Add a new trade</button>
@@ -306,6 +306,51 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
       </section>
 
     </div>
+
+    <section id="firmsView" hidden aria-label="Prop firms">
+      <div class="stats" id="fStats"></div>
+      <div class="grid fgrid">
+        <form class="box" id="firmForm" autocomplete="off">
+          <button type="button" class="ftog" id="firmTog" aria-expanded="false"><span>+</span> Add a prop firm account</button>
+          <h3 id="firmTitle">Add prop firm</h3>
+          <div class="row">
+            <div><label for="pfDate_btn">Date purchased</label><input id="pfDate" type="hidden" class="dp" data-max="today" data-ph="Select date"></div>
+            <div><label for="pfFirm">Prop firm</label>
+              <div class="combo" id="firmCombo">
+                <input id="pfFirm" placeholder="Search firm" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="firmMenu" aria-autocomplete="list">
+                <button type="button" class="cbtn" id="firmBtn" tabindex="-1" aria-label="Show firms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                <div class="cmenu" id="firmMenu" role="listbox" hidden></div>
+              </div></div>
+          </div>
+          <label for="pfSize">Account size ($)</label>
+          <input id="pfSize" type="number" step="any" min="0" inputmode="decimal" placeholder="e.g. 100000">
+          <div class="chips" id="sizeChips"></div>
+          <div class="row">
+            <div><label for="pfType">Challenge type</label><select id="pfType"><option>1-Step</option><option selected>2-Step</option><option>3-Step</option><option>Instant Funding</option></select></div>
+            <div><label for="pfStatus">Status</label><select id="pfStatus"><option>In challenge</option><option>Passed</option><option>Funded</option><option>Failed</option></select></div>
+          </div>
+          <div class="row">
+            <div><label for="pfFee">Fee paid ($)</label><input id="pfFee" type="number" step="any" min="0" inputmode="decimal" placeholder="e.g. 540"></div>
+            <div><label for="pfPayout">Payout received ($)</label><input id="pfPayout" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></div>
+          </div>
+          <div class="plbox" id="pfPL"><span>Profit / loss on this account</span><b>$0.00</b></div>
+          <label for="pfNotes">Notes</label>
+          <textarea id="pfNotes" placeholder="Rules, drawdown limits, payout dates, what went well or wrong."></textarea>
+          <p class="msg" id="pfMsg" role="status"></p>
+          <div class="fbtns">
+            <button type="button" class="btn" id="pfCancel" hidden>Cancel</button>
+            <button class="btn red" id="pfSave">Save account</button>
+          </div>
+        </form>
+        <section aria-label="Prop firm accounts">
+          <div class="filters">
+            <input id="pfSearch" type="search" placeholder="Search firm or notes">
+            <select id="pfFilter"><option value="">All statuses</option><option>In challenge</option><option>Passed</option><option>Funded</option><option>Failed</option></select>
+          </div>
+          <div class="list" id="firmList"></div>
+        </section>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -457,6 +502,36 @@ select option{background:#15161b;color:var(--ink)}
 .stats .pl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-style:normal;font-size:12px;font-weight:600}
 .top .pnl.open{font-size:13px;font-weight:600;color:var(--grey);border:1px solid var(--line);border-radius:99px;padding:3px 10px;letter-spacing:0}
 @media(max-width:720px){.stats div:last-child .pl{flex-basis:100%;margin-top:2px}}
+
+.fgrid{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:32px;padding:0 12px;border:1px solid var(--line);background:none;border-radius:99px;font-size:13px;font-weight:600;color:var(--grey)}
+.chips button:hover{border-color:#3a3b44;color:var(--ink)}
+.chips button.on{border-color:var(--gold);color:var(--gold);background:rgba(201,165,76,.08)}
+.plbox{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.plbox span{font-size:13px;color:var(--grey)}.plbox b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.fh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fn b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.fn span{font-size:13px;color:var(--grey)}
+.st{flex:none;font-size:12px;font-weight:600;padding:4px 11px;border-radius:99px;border:1px solid var(--line);color:var(--grey)}
+.st.Funded{color:var(--win);border-color:rgba(67,201,139,.45);background:rgba(67,201,139,.08)}
+.st.Passed{color:#7fb2ff;border-color:rgba(127,178,255,.4);background:rgba(127,178,255,.07)}
+.st.Failed{color:var(--loss);border-color:rgba(239,107,116,.45);background:rgba(239,107,116,.07)}
+.st.Inchallenge{color:var(--gold);border-color:rgba(201,165,76,.45);background:rgba(201,165,76,.07)}
+.fm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:12px 0;border-block:1px solid var(--line)}
+.fm div{margin:0}.fm dt{font-size:12px;color:var(--grey)}.fm dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#fStats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:720px){
+  #firmForm:not(.fopen){padding:0;border:0;background:none;box-shadow:none}
+  #firmForm:not(.fopen)>:not(.ftog){display:none!important}
+  #firmForm.fopen .ftog{display:none}
+  .fm{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fcard{padding:16px;border-radius:14px}
+  #fStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -16px 16px;padding:0 16px}
+  .tab{flex:1}
+}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -630,11 +705,12 @@ function enter(id){
   $("#login").hidden=true;["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=false);
   $("#who").textContent=TRADERS[id];
   $("#helloName").textContent=TRADERS[id].replace(" Trader","");
-  resetForm();renderTabs();subscribe();render();
+  section=location.hash==="#prop-firms"?"firms":"journal";
+  resetForm();resetFirm();renderTabs();subscribe();render();if(section==="firms")loadFirms();
 }
 $("#logout").addEventListener("click",()=>{
   if(token)api("logout").catch(()=>{});
-  token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;
+  token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;firms=[];firmsLoaded=false;
   $("#lpw").type="password";$("#eye").setAttribute("aria-pressed","false");$("#eye").setAttribute("aria-label","Show password");
   me=null;viewing=null;store.set("tj_me",null);store.set("tj_name",null);
   ["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=true);$("#login").hidden=false;
@@ -671,12 +747,16 @@ function busyDone(title,step){
 function busyHide(){$("#busy").hidden=true;$("#busy").classList.remove("ok","bspin")}
 const imgUrl=(id,w)=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||800);
 
+let section="journal";
 function renderTabs(){
-  /* Each trader sees only their own journal */
-  viewing=me;$("#tabs").hidden=true;$("#tradeForm").hidden=false;
-  document.querySelector(".grid").style.gridTemplateColumns="";
+  /* Each trader sees only their own data. Tabs switch between the journal and prop firms. */
+  viewing=me;const t=$("#tabs");t.hidden=false;
+  t.innerHTML=[["journal","Trade journal"],["firms","Prop firms"]].map(([k,l])=>`<button class="tab${section===k?" on":""}" role="tab" aria-selected="${section===k}" data-sec="${k}">${l}</button>`).join("");
+  $("#tradeForm").hidden=false;$("#jGrid").style.gridTemplateColumns="";
+  const j=section==="journal";$("#stats").hidden=!j;$("#period").hidden=!j||!$("#period").textContent;$("#jGrid").hidden=!j;$("#firmsView").hidden=j;
 }
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;viewing=b.dataset.id;renderTabs();render()});
+function setSection(k){section=k;renderTabs();try{history.replaceState(null,"",k==="firms"?"#prop-firms":location.pathname+location.search)}catch(e){}if(k==="firms")loadFirms();}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)setSection(b.dataset.sec)});
 
 function mine(){return trades.filter(t=>t.trader===viewing).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0))}
 
@@ -694,7 +774,7 @@ function render(){
   const everything=mine(),[from,to,label]=dateRange();
   const all=everything.filter(t=>(!from||(t.date||"")>=from)&&(!to||(t.date||"")<=to));
   renderStats(all);
-  const pe=$("#period");pe.hidden=!label;pe.textContent=label?"Showing "+label+" · "+all.length+" of "+everything.length+" trades":"";
+  const pe=$("#period");pe.hidden=!label||section!=="journal";pe.textContent=label?"Showing "+label+" · "+all.length+" of "+everything.length+" trades":"";
   const pairs=[...new Set(all.map(t=>t.pair).filter(Boolean))].sort();
   const qp=$("#qPair"),cur=qp.value;
   qp.innerHTML='<option value="">All pairs</option>'+pairs.map(p=>`<option${p===cur?" selected":""}>${esc(p)}</option>`).join("");
@@ -986,6 +1066,113 @@ document.addEventListener("keydown",e=>{
   else if(!$("#pwModal").hidden&&e.key==="Escape")$("#pwModal").hidden=true;
 });
 
+
+/* ---------- prop firms ---------- */
+let firms=[],firmsLoaded=false,firmEdit=null;
+const usd=v=>"$"+Math.abs(Number(v)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const usd0=v=>"$"+(Number(v)||0).toLocaleString("en-US",{maximumFractionDigits:0});
+const firmPL=f=>(Number(f.payout)||0)-(Number(f.fee)||0);
+const FIRM_LIST=["FTMO","FundedNext","The5ers","Funding Pips","Alpha Capital Group","E8 Markets","Blue Guardian","Maven Trading","FundingTraders","Goat Funded Trader","Brightfunded","Aqua Funded","Instant Funding","Topstep","Apex Trader Funding"];
+$("#sizeChips").innerHTML=[5000,10000,25000,50000,100000,200000].map(v=>`<button type="button" data-v="${v}">${v>=1000?v/1000+"K":v}</button>`).join("");
+$("#sizeChips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("#pfSize").value=b.dataset.v;markChips()});
+function markChips(){const v=$("#pfSize").value;$("#sizeChips").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+$("#pfSize").addEventListener("input",markChips);
+function updFirmPL(){const pl=(num($("#pfPayout").value)||0)-(num($("#pfFee").value)||0),b=$("#pfPL").querySelector("b");b.textContent=pl===0?"$0.00":money(pl);b.className=pl>0?"pos":pl<0?"neg":""}
+$("#pfFee").addEventListener("input",updFirmPL);$("#pfPayout").addEventListener("input",updFirmPL);
+const fmsg2=(t,ok)=>{const m=$("#pfMsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
+function resetFirm(){
+  firmEdit=null;$("#firmForm").reset();$("#pfDate").value=today();dpSync();$("#pfType").value="2-Step";$("#pfStatus").value="In challenge";
+  markChips();updFirmPL();fmsg2("");$("#firmTitle").textContent="Add prop firm";$("#pfSave").textContent="Save account";$("#pfCancel").hidden=true;
+}
+function closeFirmForm(){$("#firmForm").classList.remove("fopen");$("#firmTog").setAttribute("aria-expanded","false")}
+$("#pfCancel").addEventListener("click",()=>{resetFirm();closeFirmForm()});
+$("#firmTog").addEventListener("click",()=>{const f=$("#firmForm");f.classList.add("fopen");$("#firmTog").setAttribute("aria-expanded","true");$("#pfCancel").hidden=false;f.scrollIntoView({behavior:"smooth",block:"start"})});
+async function loadFirms(){
+  if(!token)return;
+  if(!firmsLoaded)$("#firmList").innerHTML=SKEL;
+  try{const j=await api("listFirms");firms=j.firms||[];firmsLoaded=true;renderFirms()}
+  catch(err){if(err.code!=="auth")$("#firmList").innerHTML='<p class="empty">Could not load prop firms: '+esc(err.message)+'</p>'}
+}
+function renderFirms(){
+  const all=firms.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const fee=all.reduce((s,f)=>s+(Number(f.fee)||0),0),pay=all.reduce((s,f)=>s+(Number(f.payout)||0),0),net=pay-fee;
+  const funded=all.filter(f=>f.status==="Funded").length,failed=all.filter(f=>f.status==="Failed").length,active=all.filter(f=>f.status==="In challenge"||f.status==="Passed").length;
+  const cells=[[all.length,"Accounts bought"],[usd(fee),"Total fees paid"],[usd(pay),"Payouts received"],[funded,"Funded"],[failed,"Failed"],[net===0?"$0.00":money(net),"Net profit / loss",net>0?"pos":net<0?"neg":"",`<em class="pl"><span>${active} in progress</span><span class="pos">Paid out ${usd(pay)}</span><span class="neg">Fees ${usd(fee)}</span></em>`]];
+  $("#fStats").innerHTML=cells.map(([v,k,c,x])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span>${x||""}</div>`).join("");
+  const q=$("#pfSearch").value.trim().toLowerCase(),st=$("#pfFilter").value;
+  const list=all.filter(f=>(!st||f.status===st)&&(!q||((f.firm||"")+" "+(f.notes||"")).toLowerCase().includes(q)));
+  if(!firmsLoaded){$("#firmList").innerHTML=SKEL;return}
+  if(!all.length){$("#firmList").innerHTML='<p class="empty">No prop firm accounts yet. Add the first one with the form.</p>';return}
+  if(!list.length){$("#firmList").innerHTML='<p class="empty">No accounts match these filters.</p>';return}
+  $("#firmList").innerHTML=list.map(f=>{const pl=firmPL(f),cls=(f.status||"").replace(/\s+/g,"");return `<article class="fcard">
+    <div class="fh"><div class="fn"><b>${esc(f.firm)}</b><span>${f.size!==""&&f.size!=null?usd0(f.size)+" account":"Account"}${f.type?" · "+esc(f.type):""}</span></div><span class="st ${esc(cls)}">${esc(f.status||"In challenge")}</span></div>
+    <dl class="fm"><div><dt>Bought</dt><dd>${esc(fmtDate(f.date))||"-"}</dd></div><div><dt>Fee paid</dt><dd>${f.fee!==""?usd(f.fee):"-"}</dd></div><div><dt>Payout</dt><dd>${f.payout!==""?usd(f.payout):"$0.00"}</dd></div><div><dt>Profit / loss</dt><dd class="${pl>0?"pos":pl<0?"neg":""}">${pl===0?"$0.00":money(pl)}</dd></div></dl>
+    ${f.notes?`<p class="reason">${esc(f.notes)}</p>`:""}
+    <div class="acts"><button class="btn sm" data-fedit="${esc(f.id)}">Edit</button><button class="btn sm" data-fdel="${esc(f.id)}">Delete</button></div>
+  </article>`}).join("");
+}
+$("#pfSearch").addEventListener("input",renderFirms);$("#pfFilter").addEventListener("change",renderFirms);
+function startFirmEdit(id){
+  const f=firms.find(x=>x.id===id);if(!f)return;resetFirm();firmEdit=id;
+  $("#pfDate").value=f.date||today();dpSync();$("#pfFirm").value=f.firm||"";$("#pfSize").value=f.size??"";$("#pfType").value=f.type||"2-Step";$("#pfStatus").value=f.status||"In challenge";
+  $("#pfFee").value=f.fee??"";$("#pfPayout").value=f.payout??"";$("#pfNotes").value=f.notes||"";markChips();updFirmPL();
+  $("#firmTitle").textContent="Edit prop firm";$("#pfSave").textContent="Update account";$("#pfCancel").hidden=false;
+  const fm=$("#firmForm");fm.classList.add("fopen");fm.scrollIntoView({behavior:"smooth",block:"start"});
+}
+let fdelArm=null;
+$("#firmList").addEventListener("click",async e=>{
+  const ed=e.target.closest("[data-fedit]"),dl=e.target.closest("[data-fdel]");
+  if(ed)startFirmEdit(ed.dataset.fedit);
+  if(dl){const id=dl.dataset.fdel;
+    if(fdelArm!==id){fdelArm=id;dl.textContent="Tap again to delete";dl.classList.add("red");setTimeout(()=>{if(fdelArm===id){fdelArm=null;renderFirms()}},4000);return}
+    fdelArm=null;
+    try{busy("Deleting account","Removing it from your tracker sheet…",null);await api("deleteFirm",{id});firms=firms.filter(f=>f.id!==id);if(firmEdit===id)resetFirm();renderFirms();await busyDone("Account deleted","")}catch(err){busyHide();dl.textContent="Could not delete"}
+  }
+});
+$("#firmForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!me||!token)return;
+  const firm=$("#pfFirm").value.trim();if(!firm)return fmsg2("Enter the prop firm name.");
+  const btn=$("#pfSave");btn.disabled=true;const editing=!!firmEdit,title=editing?"Updating account":"Saving account";
+  try{
+    fmsg2("");busy(title,"Saving to your Prop Firm Trading Tracker…",0.3);
+    await api("saveFirm",{firm:{id:firmEdit||"",date:$("#pfDate").value,firm,size:num($("#pfSize").value),type:$("#pfType").value,fee:num($("#pfFee").value),status:$("#pfStatus").value,payout:num($("#pfPayout").value),notes:$("#pfNotes").value.trim()}});
+    busy(title,"Refreshing your accounts…",0.75);
+    await loadFirms();resetFirm();closeFirmForm();
+    await busyDone(editing?"Account updated":"Account saved",firm);
+  }catch(err){busyHide();if(err.code!=="auth")fmsg2("Could not save: "+(err&&err.message||err))}
+  finally{btn.disabled=false}
+});
+/* firm name dropdown */
+{
+  const inp=$("#pfFirm"),menu=$("#firmMenu"),box=$("#firmCombo");let items=[],act=-1;
+  function build(){
+    const q=inp.value.trim().toLowerCase();
+    const used=[...new Set(firms.map(f=>f.firm).filter(Boolean))];
+    const groups=[];const u=used.filter(n=>!q||n.toLowerCase().includes(q));if(u.length)groups.push(["Your firms",u]);
+    const pop=FIRM_LIST.filter(n=>!used.includes(n)&&(!q||n.toLowerCase().includes(q)));if(pop.length)groups.push(["Popular firms",pop]);
+    items=[];let html="";
+    for(const[g,list]of groups){html+=`<div class="cg">${esc(g)}</div>`;for(const n of list){const i=items.length;items.push(n);html+=`<div class="co" role="option" id="fo${i}" data-i="${i}"><b>${esc(n)}</b></div>`}}
+    const raw=inp.value.trim();if(raw&&!items.some(n=>n.toLowerCase()===raw.toLowerCase())){const i=items.length;items.push(raw);html+=`<div class="cg">Other</div><div class="co" role="option" id="fo${i}" data-i="${i}"><b>Use “${esc(raw)}”</b><span>Custom firm</span></div>`}
+    if(!items.length)html='<div class="cempty">Type the firm name</div>';
+    menu.innerHTML=html;act=items.length?0:-1;mark();
+  }
+  function mark(){menu.querySelectorAll(".co").forEach(e=>e.classList.toggle("act",+e.dataset.i===act));const a=menu.querySelector(".co.act");if(a){a.scrollIntoView({block:"nearest"});inp.setAttribute("aria-activedescendant",a.id)}}
+  function open(){if(!menu.hidden)return;build();menu.hidden=false;box.classList.add("open");inp.setAttribute("aria-expanded","true")}
+  function close(){menu.hidden=true;box.classList.remove("open");inp.setAttribute("aria-expanded","false")}
+  function pick(i){if(i<0||i>=items.length)return;inp.value=items[i];close()}
+  inp.addEventListener("focus",open);inp.addEventListener("click",open);
+  inp.addEventListener("input",()=>{if(menu.hidden)open();else build()});
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="ArrowDown"){e.preventDefault();if(menu.hidden)open();else{act=Math.min(items.length-1,act+1);mark()}}
+    else if(e.key==="ArrowUp"){e.preventDefault();act=Math.max(0,act-1);mark()}
+    else if(e.key==="Enter"&&!menu.hidden&&act>=0){e.preventDefault();pick(act)}
+    else if(e.key==="Escape"||e.key==="Tab")close();
+  });
+  $("#firmBtn").addEventListener("click",()=>{if(menu.hidden){inp.focus();open()}else close()});
+  menu.addEventListener("mousedown",e=>e.preventDefault());
+  menu.addEventListener("click",e=>{e.stopPropagation();const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
+  document.addEventListener("click",e=>{if(e.target.isConnected&&!box.contains(e.target))close()});
+}
 
 /* ---------- boot ---------- */
 resetForm();

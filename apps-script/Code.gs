@@ -25,6 +25,9 @@ function doPost(e) {
     if (a === 'save') return json(saveTrade(who, b.trade || {}));
     if (a === 'delete') return json(deleteTrade(who, String(b.id || '')));
     if (a === 'upload') return json(upload(b));
+    if (a === 'listFirms') return json(listFirms(who));
+    if (a === 'saveFirm') return json(saveFirm(who, b.firm || {}));
+    if (a === 'deleteFirm') return json(deleteFirm(who, String(b.id || '')));
     if (a === 'logout') { PropertiesService.getScriptProperties().deleteProperty('s_' + b.token); return json({ ok: true }); }
     return json({ ok: false, error: 'bad_action' });
   } catch (err) {
@@ -195,4 +198,80 @@ function upload(b) {
 function setup() {
   tradesSheet();
   folder();
+}
+
+/* ---------- Prop firms (saved in the Prop Firm Trading Tracker sheet) ---------- */
+const TRACKER_ID = '1MTue6HfWo4xFn0XDqsAyfW9D6cwXXlXsoe16HbvKQhk';
+const FIRM_FIRST_ROW = 12;
+
+function firmSheet(who) {
+  const row = loginRows().find(r => r.id === who);
+  const name = (row && row.name) || who;
+  const b = SpreadsheetApp.openById(TRACKER_ID);
+  const sh = b.getSheetByName(name);
+  if (!sh) throw new Error('No tab named "' + name + '" in the Prop Firm Trading Tracker sheet.');
+  return sh;
+}
+
+function firmRows(sh) {
+  const last = sh.getLastRow();
+  if (last < FIRM_FIRST_ROW) return [];
+  const n = last - FIRM_FIRST_ROW + 1;
+  const vals = sh.getRange(FIRM_FIRST_ROW, 1, n, 10).getValues();
+  const tz = sh.getParent().getSpreadsheetTimeZone();
+  const out = [];
+  vals.forEach((r, i) => {
+    if (!String(r[1]).trim()) return;
+    let id = String(r[9] || '');
+    if (!id) { id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); sh.getRange(FIRM_FIRST_ROW + i, 10).setValue(id); }
+    const d = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0] || '');
+    out.push({ row: FIRM_FIRST_ROW + i, id: id, date: d, firm: String(r[1]), size: r[2] === '' ? '' : Number(r[2]), type: String(r[3] || ''),
+      fee: r[4] === '' ? '' : Number(r[4]), status: String(r[5] || ''), payout: r[6] === '' ? '' : Number(r[6]), notes: String(r[8] || '') });
+  });
+  return out;
+}
+
+function listFirms(who) {
+  return { ok: true, firms: firmRows(firmSheet(who)) };
+}
+
+function saveFirm(who, f) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = firmSheet(who);
+    const rows = firmRows(sh);
+    const firm = String(f.firm || '').trim().slice(0, 60);
+    if (!firm) return { ok: false, error: 'invalid', message: 'Enter the prop firm name.' };
+    const n = v => (v === '' || v === null || v === undefined || !isFinite(Number(v))) ? '' : Number(v);
+    const types = ['1-Step', '2-Step', '3-Step', 'Instant Funding'], sts = ['In challenge', 'Passed', 'Funded', 'Failed'];
+    let date = '';
+    const m = String(f.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    let id = String(f.id || ''), rowNo = -1;
+    if (id) { const hit = rows.find(r => r.id === id); if (hit) rowNo = hit.row; }
+    if (!id) id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (rowNo < 0) {
+      const used = rows.length ? Math.max.apply(null, rows.map(r => r.row)) : FIRM_FIRST_ROW - 1;
+      rowNo = used + 1;
+    }
+    sh.getRange(rowNo, 1, 1, 7).setValues([[date, firm, n(f.size), types.indexOf(f.type) >= 0 ? f.type : '', n(f.fee), sts.indexOf(f.status) >= 0 ? f.status : 'In challenge', n(f.payout)]]);
+    sh.getRange(rowNo, 9, 1, 2).setValues([[String(f.notes || '').slice(0, 1000), id]]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteFirm(who, id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = firmSheet(who);
+    const hit = firmRows(sh).find(r => r.id === id);
+    if (hit) sh.deleteRow(hit.row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
