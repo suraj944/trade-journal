@@ -1,0 +1,191 @@
+/**
+ * Trade Journal API (Google Apps Script web app)
+ * - Logins are read from the "Logins" tab of the Trade Journal Logins sheet.
+ * - Trades are saved in a "Trades" tab of the same sheet.
+ * - Screenshots are saved in a Google Drive folder named "Trade Journal Screenshots".
+ * Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
+ */
+const SHEET_ID = '1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg';
+const FOLDER_NAME = 'Trade Journal Screenshots';
+const SESSION_DAYS = 30;
+const HEAD = ['id', 'trader', 'date', 'pair', 'dir', 'entry', 'sl', 'tp', 'lot', 'result', 'pnl', 'reason', 'shots', 'createdAt', 'updatedAt'];
+
+function doGet() {
+  return json({ ok: true, app: 'Trade Journal API' });
+}
+
+function doPost(e) {
+  try {
+    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const a = b.action;
+    if (a === 'login') return json(login(b));
+    const who = auth(b.token);
+    if (!who) return json({ ok: false, error: 'auth', message: 'Your session has ended. Please sign in again.' });
+    if (a === 'list') return json({ ok: true, trades: listTrades(), traders: traders() });
+    if (a === 'save') return json(saveTrade(who, b.trade || {}));
+    if (a === 'delete') return json(deleteTrade(who, String(b.id || '')));
+    if (a === 'upload') return json(upload(b));
+    if (a === 'logout') { PropertiesService.getScriptProperties().deleteProperty('s_' + b.token); return json({ ok: true }); }
+    return json({ ok: false, error: 'bad_action' });
+  } catch (err) {
+    return json({ ok: false, error: 'server', message: String((err && err.message) || err) });
+  }
+}
+
+function json(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function book() { return SpreadsheetApp.openById(SHEET_ID); }
+
+function loginRows() {
+  const sh = book().getSheetByName('Logins');
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues()
+    .map(r => ({ id: String(r[0]).trim().toLowerCase(), name: String(r[1]).trim(), pw: String(r[2]), active: String(r[3] || 'Yes').trim().toLowerCase() !== 'no' }))
+    .filter(r => r.id);
+}
+
+function traders() {
+  const t = {};
+  loginRows().forEach(r => { if (r.active) t[r.id] = r.name || r.id; });
+  return t;
+}
+
+function login(b) {
+  const id = String(b.id || '').trim().toLowerCase();
+  const pw = String(b.pw || '');
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('f_' + id) || 0);
+  if (fails >= 8) return { ok: false, error: 'locked', message: 'Too many wrong tries. Wait 15 minutes and try again.' };
+  const row = loginRows().find(r => r.id === id);
+  if (!row) return { ok: false, error: 'no_id', message: "This ID isn't in the login sheet." };
+  if (!row.active) return { ok: false, error: 'inactive', message: 'This ID is switched off in the login sheet.' };
+  if (!row.pw) return { ok: false, error: 'no_pw', message: 'No password is set for this ID yet. Add it in column C of the login sheet.' };
+  if (row.pw !== pw) {
+    cache.put('f_' + id, String(fails + 1), 900);
+    return { ok: false, error: 'wrong_pw', message: 'Wrong password for this ID.' };
+  }
+  cache.remove('f_' + id);
+  const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
+  PropertiesService.getScriptProperties().setProperty('s_' + token, JSON.stringify({ id: id, exp: Date.now() + SESSION_DAYS * 864e5 }));
+  return { ok: true, token: token, id: id, name: row.name || id, traders: traders() };
+}
+
+function auth(token) {
+  if (!token) return null;
+  const props = PropertiesService.getScriptProperties();
+  const raw = props.getProperty('s_' + token);
+  if (!raw) return null;
+  const s = JSON.parse(raw);
+  if (!s.exp || s.exp < Date.now()) { props.deleteProperty('s_' + token); return null; }
+  const row = loginRows().find(r => r.id === s.id);
+  if (!row || !row.active) { props.deleteProperty('s_' + token); return null; }
+  return s.id;
+}
+
+function tradesSheet() {
+  const b = book();
+  let sh = b.getSheetByName('Trades');
+  if (!sh) {
+    sh = b.insertSheet('Trades');
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, HEAD.length).setNumberFormat('@');
+  }
+  return sh;
+}
+
+function listTrades() {
+  const sh = tradesSheet();
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.length).getDisplayValues().map(r => {
+    const o = {};
+    HEAD.forEach((h, i) => { o[h] = r[i]; });
+    o.shots = o.shots ? o.shots.split(',').filter(Boolean) : [];
+    return o;
+  }).filter(o => o.id);
+}
+
+function cleanNum(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  return isFinite(n) ? String(n) : '';
+}
+
+function saveTrade(who, t) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = tradesSheet();
+    const last = sh.getLastRow();
+    const ids = last >= 2 ? sh.getRange(2, 1, last - 1, 2).getDisplayValues() : [];
+    let id = String(t.id || '');
+    let rowNo = -1, created = String(Date.now());
+    if (id) {
+      const i = ids.findIndex(r => r[0] === id);
+      if (i >= 0) {
+        if (ids[i][1] !== who) return { ok: false, error: 'forbidden', message: 'You can only edit your own trades.' };
+        rowNo = i + 2;
+        created = sh.getRange(rowNo, HEAD.indexOf('createdAt') + 1).getDisplayValue() || created;
+      }
+    } else {
+      id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+    const shots = (Array.isArray(t.shots) ? t.shots : []).map(s => String(s).replace(/[^A-Za-z0-9_-]/g, '')).filter(Boolean).join(',');
+    const pair = String(t.pair || '').trim().toUpperCase().slice(0, 20);
+    if (!pair) return { ok: false, error: 'invalid', message: 'Enter the trade pair.' };
+    const values = [id, who, String(t.date || '').slice(0, 10), pair, t.dir === 'Sell' ? 'Sell' : 'Buy',
+      cleanNum(t.entry), cleanNum(t.sl), cleanNum(t.tp), cleanNum(t.lot),
+      ['Open', 'Win', 'Loss', 'Breakeven'].indexOf(t.result) >= 0 ? t.result : 'Open',
+      cleanNum(t.pnl), String(t.reason || '').slice(0, 5000), shots, created, String(Date.now())];
+    if (rowNo < 0) {
+      rowNo = sh.getLastRow() + 1;
+      sh.getRange(rowNo, 1, 1, HEAD.length).setNumberFormat('@');
+    }
+    sh.getRange(rowNo, 1, 1, HEAD.length).setValues([values]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteTrade(who, id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = tradesSheet();
+    const last = sh.getLastRow();
+    if (last < 2) return { ok: true };
+    const ids = sh.getRange(2, 1, last - 1, 2).getDisplayValues();
+    const i = ids.findIndex(r => r[0] === id);
+    if (i < 0) return { ok: true };
+    if (ids[i][1] !== who) return { ok: false, error: 'forbidden', message: 'You can only delete your own trades.' };
+    sh.deleteRow(i + 2);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function folder() {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function upload(b) {
+  const mime = String(b.mime || 'image/jpeg');
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(mime)) return { ok: false, error: 'type', message: 'Only images can be uploaded.' };
+  const bytes = Utilities.base64Decode(String(b.data || ''));
+  if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: 'size', message: 'Screenshot is too large (8 MB max).' };
+  const name = String(b.name || 'screenshot').replace(/[^\w.\- ]/g, '').slice(0, 80) || 'screenshot';
+  const file = folder().createFile(Utilities.newBlob(bytes, mime, name));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, id: file.getId() };
+}
+
+/** Run once from the editor to set up the Trades tab and screenshot folder and grant access. */
+function setup() {
+  tradesSheet();
+  folder();
+}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trade Journal</title>
-<meta name="claude:search" content="A private trading journal for two traders, founded by Suraj and Somnath. Each trader signs in with their own ID and password, checked against a Google Sheet, logs trades with the pair, direction, entry, stop loss, take profit, result and reason, and attaches chart screenshots. A new profit affirmation appears each time the page is opened. Midnight black and soft gold design with an elegant display serif, like a private bank or luxury brand. Also known as a trade log or trading diary.">
+<meta name="description" content="A private trading journal for two traders, founded by Suraj and Somnath. Each trader signs in with their own ID and password, checked against a Google Sheet, logs trades with the pair, direction, entry, stop loss, take profit, result and reason, and attaches chart screenshots. A new profit affirmation appears each time the page is opened. Midnight black and soft gold design with an elegant display serif, like a private bank or luxury brand. Also known as a trade log or trading diary.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -91,7 +91,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
       </div>
       <p class="msg" id="lmsg" role="status"></p>
       <button class="btn red" id="lbtn" style="width:100%;margin-top:6px">Sign in</button>
-      <p class="hint">Logins are checked live against the Trade Journal Logins Google Sheet. Google Sheets must be connected in your Claude account.</p>
+      <p class="hint">Logins are checked live against the Trade Journal Logins Google Sheet.</p>
     </form>
   </div>
 </section>
@@ -339,7 +339,7 @@ document.querySelectorAll(".qnext").forEach(b=>b.addEventListener("click",showQu
 
 $("#pairs").innerHTML=PAIRS.map(p=>`<option value="${p}">`).join("");
 
-let db=null,assets=null,me=null,viewing=null,trades=[],unsub=null,loaded=false;
+let me=null,viewing=null,trades=[],loaded=false,token=null,poll=null;
 let editId=null,keep=[],pending=[],dir="Buy",firstTime=false;
 
 async function hash(id,pw){
@@ -357,48 +357,32 @@ document.querySelectorAll("#idPick button").forEach(b=>b.addEventListener("click
 }));
 $("#lid").addEventListener("input",()=>{setFirst(false);document.querySelectorAll("#idPick button").forEach(x=>x.classList.toggle("on",x.dataset.id===$("#lid").value.trim().toLowerCase()))});
 
-/* Logins come live from the "Trade Journal Logins" Google Sheet, read with the viewer's Google Sheets connector */
-let mcp=null;
-function unwrap(p){
-  if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){return p}}
-  if(p&&!p.values&&Array.isArray(p.content)){const t=p.content.find(c=>c&&c.type==="text");if(t)return unwrap(t.text)}
-  if(p&&!p.values&&p.content&&typeof p.content==="object")return unwrap(p.content);
-  return p;
+/* ---------- server (Google Apps Script web app) ---------- */
+const API_URL="https://script.google.com/macros/s/AKfycbwEMHBkL-u9hSmDu2teeO9kBIbcpwV4WRP_t6wMsyQvWlVFy_rSO8p5X634_rTuOgurLw/exec";
+async function api(action,body={}){
+  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,token,...body})});
+  if(!r.ok)throw new Error("Server error "+r.status);
+  const j=await r.json();
+  if(!j.ok){
+    if(j.error==="auth"&&action!=="login"&&action!=="logout")forceLogout(j.message);
+    const e=new Error(j.message||j.error||"Request failed");e.code=j.error;throw e;
+  }
+  return j;
 }
-async function fetchLogins(){
-  if(!mcp){const e=new Error("Google Sheets isn't available on this page for your account.");e.code="no_mcp";throw e}
-  const input={spreadsheetId:SHEET_ID,range:SHEET_RANGE};
-  let p;
-  if(typeof mcp.callTool==="function"){const r=await mcp.callTool(SHEET_SERVER,"get_values",input);p=r&&("payload" in r?r.payload:r);if(p==null&&r&&r.content)p=r}
-  else{const sv=await mcp.server(SHEET_SERVER);p=await sv.get_values(input)}
-  p=unwrap(p);
-  return ((p&&p.values)||[]).map(r=>({id:String(r[0]??"").trim().toLowerCase(),name:String(r[1]??"").trim(),pw:String(r[2]??""),active:String(r[3]??"Yes").trim().toLowerCase()!=="no"})).filter(r=>r.id);
-}
-function sheetError(err){
-  const c=err&&err.code||"";
-  if(c==="no_mcp")return "Can't reach the login sheet. Open this page from its claude.ai link and allow Google Sheets when asked.";
-  if(/not_connected|server_not/.test(c))return "Connect Google Sheets in your Claude settings (Connectors), then try again.";
-  if(/denied|consent|authz|permission/i.test(c+" "+(err&&err.message)))return "Allow this page to use Google Sheets, and make sure your Google account can open the login sheet.";
-  return "Couldn't read the login sheet: "+(err&&err.message||err);
-}
+function forceLogout(msg){token=null;store.set("tj_token",null);if(me)$("#logout").click();lmsg(msg||"Please sign in again.")}
+
 $("#loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const id=$("#lid").value.trim().toLowerCase(),pw=$("#lpw").value;
   if(!id)return lmsg("Enter your trader ID.");
   if(!pw)return lmsg("Enter your password.");
-  if(!db)return lmsg("Still connecting to saved data. Make sure you are signed in to Claude, then try again.");
-  const btn=$("#lbtn");btn.disabled=true;lmsg("Checking the login sheet…",true);
+  const btn=$("#lbtn");btn.disabled=true;lmsg("Signing in…",true);
   try{
-    const rows=await fetchLogins();
-    rows.forEach(r=>{TRADERS[r.id]=r.name||TRADERS[r.id]||r.id});
-    const row=rows.find(r=>r.id===id);
-    if(!row)return lmsg("This ID isn't in the login sheet.");
-    if(!row.active)return lmsg("This ID is switched off in the login sheet.");
-    if(!row.pw)return lmsg("No password is set for this ID yet. Add it in column C of the login sheet.");
-    if(row.pw!==pw)return lmsg("Wrong password for this ID.");
-    store.set("tj_name",TRADERS[id]);
-    enter(id);
-  }catch(err){lmsg(sheetError(err))}
+    const j=await api("login",{id,pw});
+    token=j.token;store.set("tj_token",token);
+    Object.assign(TRADERS,j.traders||{});TRADERS[j.id]=j.name||j.id;store.set("tj_name",TRADERS[j.id]);
+    enter(j.id);
+  }catch(err){lmsg(err.code?err.message:"Couldn't reach the server. Check your internet connection and try again.")}
   finally{btn.disabled=false}
 });
 
@@ -411,37 +395,26 @@ function enter(id){
   resetForm();renderTabs();subscribe();render();
 }
 $("#logout").addEventListener("click",()=>{
+  if(token)api("logout").catch(()=>{});
+  token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;
   me=null;viewing=null;store.set("tj_me",null);store.set("tj_name",null);
   ["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=true);$("#login").hidden=false;
   resetForm();
 });
 
-/* ---------- change password ---------- */
-const pmsg=(t,ok)=>{const m=$("#pmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
-$("#pCancel").addEventListener("click",()=>{$("#pwModal").hidden=true;$("#pOld").value=$("#pNew").value=""});
-$("#pwForm").addEventListener("submit",async e=>{
-  e.preventDefault();if(!me||!db)return;
-  const o=$("#pOld").value,n=$("#pNew").value;
-  if(n.length<4)return pmsg("New password must be at least 4 characters.");
-  try{
-    const ref=db.doc("traders/"+me),snap=await ref.get();
-    if(!snap.exists||snap.data().pw!==await hash(me,o))return pmsg("Current password is wrong.");
-    await ref.set({...snap.data(),pw:await hash(me,n),changed:Date.now()});
-    pmsg("Password changed.",true);$("#pOld").value=$("#pNew").value="";
-    setTimeout(()=>{$("#pwModal").hidden=true},900);
-  }catch(err){pmsg("Could not change password: "+(err&&err.message||err))}
-});
-
 /* ---------- data ---------- */
-function subscribe(){
-  if(unsub||!db)return;
-  const t=setTimeout(()=>{if(!loaded)$("#list").innerHTML='<p class="empty">Trades are taking longer than usual to load.</p>'},10000);
-  unsub=db.collection("trades").onSnapshot(s=>{
-    loaded=true;clearTimeout(t);
-    trades=s.docs.map(d=>({id:d.id,...d.data()}));
-    render();
-  },err=>{clearTimeout(t);$("#list").innerHTML='<p class="empty">Could not load trades: '+esc(err&&err.message||err)+'</p>'});
+async function loadTrades(){
+  if(!token)return;
+  try{
+    const j=await api("list");
+    Object.assign(TRADERS,j.traders||{});
+    trades=(j.trades||[]).map(t=>({...t,entry:num(t.entry),sl:num(t.sl),tp:num(t.tp),lot:num(t.lot),pnl:num(t.pnl),createdAt:+t.createdAt||0}));
+    loaded=true;renderTabs();render();
+  }catch(err){if(err.code!=="auth"&&!loaded)$("#list").innerHTML='<p class="empty">Could not load trades: '+esc(err.message)+'</p>'}
 }
+function subscribe(){loadTrades();clearInterval(poll);poll=setInterval(()=>{if(!document.hidden)loadTrades()},60000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)loadTrades()});
+const imgUrl=(id,w)=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||800);
 
 function renderTabs(){
   $("#tabs").innerHTML=Object.keys(TRADERS).map(id=>`<button class="tab${id===viewing?" on":""}" role="tab" aria-selected="${id===viewing}" data-id="${id}">${id===me?"My trades":esc(TRADERS[id])}</button>`).join("");
@@ -482,7 +455,7 @@ function card(t){
   const f=v=>v==null||v===""?"-":esc(v);
   return `<article class="card ${t.result==="Win"?"win":t.result==="Loss"?"loss":""}">
     <button class="shot" data-view="${esc(t.id)}" ${shots.length?"":"disabled"} aria-label="Open screenshot">
-      ${shots.length?`<img src="/_blob/${encodeURIComponent(shots[0])}" alt="Chart for ${esc(t.pair)}" loading="lazy">`:"<em>No screenshot</em>"}
+      ${shots.length?`<img src="${imgUrl(shots[0],800)}" referrerpolicy="no-referrer" alt="Chart for ${esc(t.pair)}" loading="lazy">`:"<em>No screenshot</em>"}
       ${shots.length>1?`<i>+${shots.length-1}</i>`:""}
     </button>
     <div class="cb">
@@ -506,7 +479,7 @@ function updRR(){const r=rrOf(num($("#fEntry").value),num($("#fSl").value),num($
 ["#fEntry","#fSl","#fTp"].forEach(s=>$(s).addEventListener("input",updRR));
 
 function drawThumbs(){
-  $("#thumbs").innerHTML=keep.map((id,i)=>`<div><img src="/_blob/${encodeURIComponent(id)}" alt=""><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
+  $("#thumbs").innerHTML=keep.map((id,i)=>`<div><img src="${imgUrl(id,300)}" alt="" referrerpolicy="no-referrer"><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
     pending.map((p,i)=>`<div><img src="${p.url}" alt=""><button type="button" data-rp="${i}" aria-label="Remove screenshot">×</button></div>`).join("");
 }
 $("#thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -515,7 +488,6 @@ $("#thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(
   drawThumbs();
 });
 function addFiles(files){
-  if(!assets){fmsg("Screenshot upload isn't available for your account on this page. Ask the page owner to give you edit access.");return}
   for(const f of files){if(f&&f.type.startsWith("image/"))pending.push({file:f,url:URL.createObjectURL(f)})}
   drawThumbs();
 }
@@ -548,8 +520,18 @@ function startEdit(id){
   $("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+async function compress(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("Could not read that image."));i.src=url});
+    const sc=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL("image/jpeg",0.85).split(",")[1];
+  }finally{URL.revokeObjectURL(url)}
+}
 $("#tradeForm").addEventListener("submit",async e=>{
-  e.preventDefault();if(!me||!db)return;
+  e.preventDefault();if(!me||!token)return;
   const pair=$("#fPair").value.trim().toUpperCase();
   if(!pair)return fmsg("Enter the trade pair.");
   if(!$("#fDate").value)return fmsg("Choose the date.");
@@ -558,19 +540,17 @@ $("#tradeForm").addEventListener("submit",async e=>{
     const shots=[...keep];
     for(let i=0;i<pending.length;i++){
       fmsg("Uploading screenshot "+(i+1)+" of "+pending.length+"…",true);
-      const r=await assets.upload(pending[i].file);shots.push(r.id);
+      const data=await compress(pending[i].file);
+      const r=await api("upload",{name:(pair+"-"+$("#fDate").value+"-"+(i+1)+".jpg"),mime:"image/jpeg",data});
+      shots.push(r.id);
     }
     fmsg("Saving…",true);
-    const old=editId?trades.find(x=>x.id===editId):null;
-    const id=editId||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
-    await db.doc("trades/"+id).set({
-      trader:me,date:$("#fDate").value,pair,dir,
+    await api("save",{trade:{id:editId||"",date:$("#fDate").value,pair,dir,
       entry:num($("#fEntry").value),sl:num($("#fSl").value),tp:num($("#fTp").value),lot:num($("#fLot").value),
-      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots,
-      createdAt:old&&old.createdAt||Date.now(),updatedAt:Date.now()
-    });
+      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots}});
     const was=!!editId;resetForm();fmsg(was?"Trade updated.":"Trade saved.",true);
-  }catch(err){fmsg("Could not save: "+(err&&err.message||err))}
+    loadTrades();
+  }catch(err){if(err.code!=="auth")fmsg("Could not save: "+(err&&err.message||err))}
   finally{btn.disabled=false}
 });
 
@@ -584,14 +564,14 @@ $("#list").addEventListener("click",async e=>{
     const id=dl.dataset.del;
     if(delArm!==id){delArm=id;dl.textContent="Tap again to delete";dl.classList.add("red");setTimeout(()=>{if(delArm===id){delArm=null;render()}},4000);return}
     delArm=null;
-    try{await db.doc("trades/"+id).delete();if(editId===id)resetForm()}catch(err){dl.textContent="Could not delete"}
+    try{dl.textContent="Deleting…";await api("delete",{id});if(editId===id)resetForm();trades=trades.filter(t=>t.id!==id);render()}catch(err){dl.textContent="Could not delete"}
   }
 });
 
 /* ---------- screenshot viewer ---------- */
 let vShots=[],vi=0,vT=null;
 function openViewer(id){const t=trades.find(x=>x.id===id);if(!t||!(t.shots||[]).length)return;vT=t;vShots=t.shots;vi=0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
-function showShot(){$("#vImg").src="/_blob/"+encodeURIComponent(vShots[vi]);$("#vCap").textContent=(vT.pair||"")+" · "+fmtDate(vT.date)+" · "+(vi+1)+" of "+vShots.length;$("#vPrev").disabled=$("#vNext").disabled=vShots.length<2}
+function showShot(){$("#vImg").src=imgUrl(vShots[vi],2000);$("#vCap").textContent=(vT.pair||"")+" · "+fmtDate(vT.date)+" · "+(vi+1)+" of "+vShots.length;$("#vPrev").disabled=$("#vNext").disabled=vShots.length<2}
 const step=d=>{vi=(vi+d+vShots.length)%vShots.length;showShot()};
 $("#vPrev").addEventListener("click",()=>step(-1));$("#vNext").addEventListener("click",()=>step(1));
 $("#vClose").addEventListener("click",()=>{$("#viewer").hidden=true});
@@ -600,23 +580,14 @@ document.addEventListener("keydown",e=>{
   else if(!$("#pwModal").hidden&&e.key==="Escape")$("#pwModal").hidden=true;
 });
 
-addEventListener("claude:export",e=>e.detail.setRows("#list",mine().map(t=>({Trader:TRADERS[t.trader]||t.trader,Date:t.date,Pair:t.pair,Direction:t.dir,Entry:t.entry??"",SL:t.sl??"",TP:t.tp??"",Lot:t.lot??"",Result:t.result,"P&L":t.pnl??"",Reason:t.reason||""}))));
 
 /* ---------- boot ---------- */
 resetForm();
-(async()=>{
-  try{db=await window.claude?.use?.("db")||null}catch(e){db=null}
-  try{assets=await window.claude?.use?.("assets")||null}catch(e){assets=null}
-  if(!assets)$("#dropTxt").textContent="Screenshot upload needs edit access to this page. Ask the page owner to share it with you as a Contributor or Editor.";
-  if(!db){lmsg("Saved data isn't available. Sign in to Claude and open this page from its link.");return}
-  try{mcp=await window.claude?.use?.("mcp")||null}catch(e){mcp=null}
-  const saved=store.get("tj_me");
-  if(saved){TRADERS[saved]=TRADERS[saved]||store.get("tj_name")||saved;enter(saved);
-    fetchLogins().then(rows=>{rows.forEach(r=>{TRADERS[r.id]=r.name||TRADERS[r.id]||r.id});const row=rows.find(r=>r.id===saved);if(row&&!row.active){$("#logout").click();lmsg("This ID is switched off in the login sheet.")}else renderTabs()}).catch(()=>{});
-  }
-})();
+{
+  const saved=store.get("tj_me"),tk=store.get("tj_token");
+  if(saved&&tk){token=tk;TRADERS[saved]=TRADERS[saved]||store.get("tj_name")||saved;enter(saved)}
+}
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

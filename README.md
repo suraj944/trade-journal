@@ -17,13 +17,13 @@ Founded by Suraj & Somnath.
 
 ## How it runs
 
-`index.html` is one self-contained page built for Claude artifacts. It uses the artifact runtime (`window.claude.use(...)`) for:
+- **Website:** `index.html`, hosted on GitHub Pages.
+- **Server:** a Google Apps Script web app (`apps-script/Code.gs`) in the owner's Google account. It:
+  - checks logins against the `Logins` tab of the **Trade Journal Logins** Google Sheet
+  - saves trades in a `Trades` tab of the same sheet
+  - saves screenshots to the **Trade Journal Screenshots** folder in Google Drive (shared as "anyone with the link can view", so they can show on the site)
 
-- `db`: saving trades
-- `assets`: storing screenshots
-- `mcp`: reading the Google Sheets login sheet through the viewer's Google Sheets connector
-
-Because of this, the page works when opened from its claude.ai artifact link. Opened on its own (for example on GitHub Pages) it shows the design, but saving trades, screenshots and sign-in won't work.
+To change the server code: paste `apps-script/Code.gs` into the Apps Script project, then **Deploy → Manage deployments → Edit → New version**. The URL stays the same.
 
 ## Managing logins
 
