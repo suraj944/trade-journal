@@ -270,7 +270,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
           <div><label for="fLot">Lot size</label><input id="fLot" type="number" step="any" inputmode="decimal"></div>
           <div><label for="fRes">Result</label>
             <select id="fRes"><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
-          <div><label for="fPnl">P&amp;L ($)</label><input id="fPnl" type="number" step="any" inputmode="decimal" placeholder="-50 or 120"></div>
+          <div><label for="fPnl" id="pnlLbl">Amount ($)</label><input id="fPnl" type="number" step="any" min="0" inputmode="decimal" placeholder="e.g. 120"><p class="pnlhint" id="pnlHint"></p></div>
         </div>
         <label for="fReason">Description / reason</label>
         <textarea id="fReason" placeholder="Why did you take this trade? Setup, confirmation, what happened, what you learned."></textarea>
@@ -450,6 +450,13 @@ select option{background:#15161b;color:var(--ink)}
 .dpm button:disabled{opacity:.3;cursor:default}
 .drange .dpw{flex:1 1 150px}
 @media(max-width:720px){.dpp{width:min(320px,calc(100vw - 32px))}}
+
+.pnlhint{margin:6px 0 0;font-size:12px;color:var(--grey);line-height:1.35}
+.pnlhint.pos{color:var(--win)}.pnlhint.neg{color:var(--loss)}
+#fPnl:disabled{opacity:.45;cursor:not-allowed}
+.stats .pl{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-style:normal;font-size:12px;font-weight:600}
+.top .pnl.open{font-size:13px;font-weight:600;color:var(--grey);border:1px solid var(--line);border-radius:99px;padding:3px 10px;letter-spacing:0}
+@media(max-width:720px){.stats div:last-child .pl{flex-basis:100%;margin-top:2px}}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -542,6 +549,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+
 const fmtDate=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
 const money=v=>(v<0?"-":v>0?"+":"")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+/* P&L sign always follows the result: Win = profit, Loss = loss, Breakeven = 0, Open = not counted */
+const pnlOf=t=>{const a=Math.abs(Number(t.pnl)||0);return t.result==="Win"?a:t.result==="Loss"?-a:t.result==="Breakeven"?0:null};
 const rrOf=(e,sl,tp)=>(e==null||sl==null||tp==null||e===sl)?null:Math.abs(tp-e)/Math.abs(e-sl);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 
@@ -673,11 +682,11 @@ function mine(){return trades.filter(t=>t.trader===viewing).sort((a,b)=>(b.date|
 
 function renderStats(list){
   const w=list.filter(t=>t.result==="Win").length,l=list.filter(t=>t.result==="Loss").length;
-  const net=list.reduce((s,t)=>s+(Number(t.pnl)||0),0);
+  const profit=list.reduce((s,t)=>s+Math.max(0,pnlOf(t)||0),0),loss=list.reduce((s,t)=>s+Math.max(0,-(pnlOf(t)||0)),0),net=profit-loss;
   const rate=w+l?Math.round(w/(w+l)*100)+"%":"-";
-  const cells=[[list.length,"Trades"],[w,"Wins"],[l,"Losses"],[rate,"Win rate"],[money(net),"Net P&L",net>0?"pos":net<0?"neg":""]];
+  const cells=[[list.length,"Trades"],[w,"Wins"],[l,"Losses"],[rate,"Win rate"],[money(net),"Net P&L",net>0?"pos":net<0?"neg":"",`<em class="pl"><span class="pos">Profit ${money(profit)}</span><span class="neg">Loss ${loss?money(-loss):"$0.00"}</span></em>`]];
   if(viewing===me)$("#helloLine").textContent=list.length?(net>0?"You're up "+money(net)+" overall. Keep following your plan.":net<0?"Every loss is a lesson. Stick to your rules and the profit will follow.":"Stay disciplined. Your next good setup is coming."):"Log your first trade and start building your record.";
-  $("#stats").innerHTML=cells.map(([v,k,c])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+  $("#stats").innerHTML=cells.map(([v,k,c,x])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span>${x||""}</div>`).join("");
 }
 
 function render(){
@@ -699,7 +708,7 @@ function render(){
 
 function card(t){
   const shots=t.shots||[],after=t.shotsAfter||[],rr=rrOf(t.entry,t.sl,t.tp),own=t.trader===me;
-  const pnl=Number(t.pnl);
+  const pnl=pnlOf(t);
   const f=v=>v==null||v===""?"-":esc(v);
   return `<article class="card ${t.result==="Win"?"win":t.result==="Loss"?"loss":""}">
     ${after.length?`<div class="shot shots2">
@@ -711,7 +720,7 @@ function card(t){
     </button>`}
     <div class="cb">
       <div class="top"><b class="pair">${esc(t.pair||"-")}</b><span class="tag ${esc(t.dir)}">${esc(t.dir||"")}</span><span class="tag ${esc(t.result)}">${esc(t.result||"Open")}</span>
-        ${t.pnl!=null&&t.pnl!==""?`<span class="pnl ${pnl>0?"pos":pnl<0?"neg":""}">${money(pnl)}</span>`:""}</div>
+        ${pnl!=null?`<span class="pnl ${pnl>0?"pos":pnl<0?"neg":""}">${pnl===0?"$0.00":money(pnl)}</span>`:`<span class="pnl open">Open</span>`}</div>
       <div class="date">${esc(fmtDate(t.date))}</div>
       <dl class="lv"><div><dt>Entry</dt><dd>${f(t.entry)}</dd></div><div><dt>Stop loss</dt><dd>${f(t.sl)}</dd></div><div><dt>Take profit</dt><dd>${f(t.tp)}</dd></div><div><dt>R : R</dt><dd>${rr==null?"-":"1 : "+rr.toFixed(2)}</dd></div><div><dt>Lot</dt><dd>${f(t.lot)}</dd></div></dl>
       ${t.reason?`<p class="reason">${esc(t.reason)}</p>`:""}
@@ -783,6 +792,7 @@ function dpInit(inp){
   function close(f){pop.hidden=true;wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");if(f)btn.focus()}
   btn.addEventListener("click",()=>pop.hidden?open():close());
   pop.addEventListener("click",e=>{
+    e.stopPropagation();
     const t=e.target.closest("button");if(!t||t.disabled)return;
     if(t.dataset.n){vm+=+t.dataset.n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}draw()}
     else if(t.dataset.y){vy+=+t.dataset.y;draw()}
@@ -803,7 +813,7 @@ function dpInit(inp){
       const mx=maxV();let v=ymd(d);if(mx&&v>mx)v=mx;focusV=v;const nd=parse(v);vy=nd.getFullYear();vm=nd.getMonth();draw();focusDay();
     }
   });
-  document.addEventListener("click",e=>{if(!pop.hidden&&!wrap.contains(e.target))close()});
+  document.addEventListener("click",e=>{if(!pop.hidden&&e.target.isConnected&&!wrap.contains(e.target))close()});
   DP[inp.id]={sync};sync();
 }
 document.querySelectorAll("input.dp").forEach(dpInit);
@@ -840,6 +850,15 @@ document.querySelectorAll("input.dp").forEach(dpInit);
   menu.addEventListener("click",e=>{const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
   document.addEventListener("click",e=>{if(!box.contains(e.target))close()});
 }
+
+function updPnl(){
+  const r=$("#fRes").value,a=Math.abs(num($("#fPnl").value)||0),inp=$("#fPnl"),h=$("#pnlHint");
+  inp.disabled=r==="Open"||r==="Breakeven";if(inp.disabled)inp.value="";
+  $("#pnlLbl").textContent=r==="Win"?"Profit ($)":r==="Loss"?"Loss ($)":"Amount ($)";
+  h.className="pnlhint "+(r==="Win"?"pos":r==="Loss"?"neg":"");
+  h.textContent=r==="Win"?(a?"Adds "+money(a)+" to Net P&L":"Enter the profit amount"):r==="Loss"?(a?"Takes "+money(a).replace("+","")+" off Net P&L":"Enter the loss amount, no minus sign needed"):r==="Breakeven"?"Counts as $0.00":"Open trades aren't counted in Net P&L yet";
+}
+$("#fRes").addEventListener("change",updPnl);$("#fPnl").addEventListener("input",updPnl);
 
 /* ---------- form ---------- */
 const fmsg=(t,ok)=>{const m=$("#fmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
@@ -882,7 +901,7 @@ document.addEventListener("paste",e=>{
 
 function resetForm(){
   editId=null;for(const z of ["before","after"]){Z[z].pending.forEach(p=>URL.revokeObjectURL(p.url));Z[z].keep=[];Z[z].pending=[]}setZone("before");
-  $("#tradeForm").reset();$("#fDate").value=today();dpSync();setDir("Buy");updRR();drawThumbs();
+  $("#tradeForm").reset();$("#fDate").value=today();dpSync();setDir("Buy");updRR();updPnl();drawThumbs();
   $("#formTitle").textContent="New trade";$("#saveBtn").textContent="Save trade";$("#cancelEdit").hidden=true;fmsg("");
 }
 $("#cancelEdit").addEventListener("click",()=>{resetForm();$("#tradeForm").classList.remove("fopen");$("#ftog").setAttribute("aria-expanded","false")});
@@ -893,7 +912,7 @@ function startEdit(id){
   resetForm();editId=id;
   $("#fDate").value=t.date||today();dpSync();$("#fPair").value=t.pair||"";setDir(t.dir||"Buy");
   $("#fEntry").value=t.entry??"";$("#fSl").value=t.sl??"";$("#fTp").value=t.tp??"";$("#fLot").value=t.lot??"";
-  $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl??"";$("#fReason").value=t.reason||"";
+  $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl==null||t.pnl===""?"":Math.abs(Number(t.pnl));updPnl();$("#fReason").value=t.reason||"";
   Z.before.keep=[...(t.shots||[])];Z.after.keep=[...(t.shotsAfter||[])];drawThumbs();updRR();
   $("#formTitle").textContent="Edit trade";$("#saveBtn").textContent="Update trade";$("#cancelEdit").hidden=false;
   $("#tradeForm").classList.add("fopen");$("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
@@ -930,7 +949,7 @@ $("#tradeForm").addEventListener("submit",async e=>{
     busy(title,"Saving trade details…",(total+0.4)/steps);
     await api("save",{trade:{id:editId||"",date:$("#fDate").value,pair,dir,
       entry:num($("#fEntry").value),sl:num($("#fSl").value),tp:num($("#fTp").value),lot:num($("#fLot").value),
-      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots,shotsAfter}});
+      result:$("#fRes").value,pnl:(()=>{const r=$("#fRes").value,a=Math.abs(num($("#fPnl").value)||0);return r==="Win"?a:r==="Loss"?-a:r==="Breakeven"?0:null})(),reason:$("#fReason").value.trim(),shots,shotsAfter}});
     busy(title,"Refreshing your journal…",(total+1.2)/steps);
     await loadTrades();
     resetForm();$("#tradeForm").classList.remove("fopen");
