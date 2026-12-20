@@ -14,6 +14,7 @@ Founded by Suraj & Somnath.
 - Search and filter by pair, result and date (today, this week, this month, last 30 days, last month or a custom range). Stats follow the chosen dates.
 - Private journals: each trader only sees their own trades, stats and screenshots. The server only ever sends a trader their own trades.
 - A new profit affirmation each time the page is opened.
+- **Analysis tab:** post market analysis with a title, date, pair, timeframe, bias (Bullish / Bearish / Neutral), your notes and any number of chart screenshots. Saved in the "Analysis" tab of the Trade Journal Logins sheet, with screenshots in Google Drive. Each trader only sees their own.
 - **Prop firms tab:** log every prop firm account you buy (date, firm, account size, challenge type, fee, status, payout, notes) and see accounts bought, fees, payouts, funded and failed counts and net profit / loss. Entries are saved into your own tab ("Somnath Trader" / "Suraj Trader") in the **Prop Firm Trading Tracker** Google Sheet, from row 12, so its Summary tab stays up to date.
 - Midnight black and gold design, using DM Serif Display and Plus Jakarta Sans.
 

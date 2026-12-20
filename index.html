@@ -307,6 +307,53 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 
     </div>
 
+
+    <section id="anView" hidden aria-label="Analysis">
+      <div class="stats" id="aStats"></div>
+      <div class="grid">
+        <form class="box" id="anForm" autocomplete="off">
+          <button type="button" class="ftog" id="anTog" aria-expanded="false"><span>+</span> Post new analysis</button>
+          <h3 id="anTitle">New analysis</h3>
+          <label for="aTitle">Title</label>
+          <input id="aTitle" maxlength="120" placeholder="e.g. Gold weekly outlook">
+          <div class="row">
+            <div><label for="aDate_btn">Date</label><input id="aDate" type="hidden" class="dp" data-max="today" data-ph="Select date"></div>
+            <div><label for="aPair">Pair</label>
+              <div class="combo" id="aPairCombo">
+                <input id="aPair" placeholder="Search pair" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="aPairMenu" aria-autocomplete="list">
+                <button type="button" class="cbtn" id="aPairBtn" tabindex="-1" aria-label="Show pairs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                <div class="cmenu" id="aPairMenu" role="listbox" hidden></div>
+              </div></div>
+          </div>
+          <label>Timeframe</label>
+          <div class="chips tfs" id="aTf"></div>
+          <label>Bias</label>
+          <div class="seg bias" id="aBias">
+            <button type="button" class="bull" data-v="Bullish">Bullish</button>
+            <button type="button" class="neu on" data-v="Neutral">Neutral</button>
+            <button type="button" class="bear" data-v="Bearish">Bearish</button>
+          </div>
+          <label for="aText">Analysis</label>
+          <textarea id="aText" class="big" placeholder="Market structure, key levels, what you expect and what would prove you wrong."></textarea>
+          <label>Screenshots</label>
+          <div class="drop" id="aDrop">Drop, paste (Ctrl+V) or <label for="aFiles">choose charts</label><input id="aFiles" type="file" accept="image/*" multiple hidden></div>
+          <div class="thumbs" id="aThumbs"></div>
+          <p class="msg" id="aMsg" role="status"></p>
+          <div class="fbtns">
+            <button type="button" class="btn" id="aCancel" hidden>Cancel</button>
+            <button class="btn red" id="aSave">Save analysis</button>
+          </div>
+        </form>
+        <section aria-label="Saved analysis">
+          <div class="filters">
+            <input id="aSearch" type="search" placeholder="Search title, pair or notes">
+            <select id="aFPair"><option value="">All pairs</option></select>
+            <select id="aFBias"><option value="">All biases</option><option>Bullish</option><option>Bearish</option><option>Neutral</option></select>
+          </div>
+          <div class="list" id="anList"></div>
+        </section>
+      </div>
+    </section>
     <section id="firmsView" hidden aria-label="Prop firms">
       <div class="stats" id="fStats"></div>
       <div class="grid fgrid">
@@ -532,6 +579,42 @@ select option{background:#15161b;color:var(--ink)}
   .bar{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -16px 16px;padding:0 16px}
   .tab{flex:1}
 }
+
+textarea.big{min-height:180px}
+.tfs button{min-width:48px}
+.seg.bias button.on.bull{background:rgba(67,201,139,.15);color:var(--win)}
+.seg.bias button.on.bear{background:rgba(239,107,116,.15);color:var(--loss)}
+.seg.bias button.on.neu{background:rgba(201,165,76,.13);color:var(--gold)}
+#aDrop{margin-top:2px}
+.acard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ashot{position:relative;display:block;width:100%;border:0;padding:0;background:var(--panel2);aspect-ratio:16/8;cursor:zoom-in}
+.ashot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ashot i{position:absolute;right:10px;bottom:10px;background:rgba(12,13,16,.85);color:var(--ink);font-style:normal;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
+.astrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border-bottom:1px solid var(--line)}
+.astrip button{position:relative;border:0;padding:0;background:var(--panel2);aspect-ratio:16/9;cursor:zoom-in}
+.astrip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.abody{padding:18px 20px}
+.ahead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ahead h4{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.bias{flex:none;font-size:12px;font-weight:600;padding:4px 11px;border-radius:99px;border:1px solid var(--line);color:var(--gold)}
+.bias.Bullish{color:var(--win);border-color:rgba(67,201,139,.45);background:rgba(67,201,139,.08)}
+.bias.Bearish{color:var(--loss);border-color:rgba(239,107,116,.45);background:rgba(239,107,116,.08)}
+.bias.Neutral{border-color:rgba(201,165,76,.45);background:rgba(201,165,76,.07)}
+.ameta{margin-top:4px;font-size:13px;color:var(--grey)}
+.atext{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9d4c7;line-height:1.6}
+.atext.clamp{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.more{margin-top:6px;border:0;background:none;color:var(--gold);font-weight:600;font-size:14px;padding:4px 0}
+#aStats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+@media(max-width:720px){
+  #anForm:not(.fopen){padding:0;border:0;background:none;box-shadow:none}
+  #anForm:not(.fopen)>:not(.ftog){display:none!important}
+  #anForm.fopen .ftog{display:none}
+  #aStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #aStats div:last-child{grid-column:auto;order:0;display:block;padding:14px;border-color:var(--line)}
+  #aStats div:last-child b{font-size:26px}
+  .abody{padding:16px}
+  .ahead h4{font-size:18px}
+}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -705,12 +788,12 @@ function enter(id){
   $("#login").hidden=true;["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=false);
   $("#who").textContent=TRADERS[id];
   $("#helloName").textContent=TRADERS[id].replace(" Trader","");
-  section=location.hash==="#prop-firms"?"firms":"journal";
-  resetForm();resetFirm();renderTabs();subscribe();render();if(section==="firms")loadFirms();
+  section=location.hash==="#prop-firms"?"firms":location.hash==="#analysis"?"analysis":"journal";
+  resetForm();resetFirm();resetAn();renderTabs();subscribe();render();if(section==="firms")loadFirms();if(section==="analysis")loadAnalysis();
 }
 $("#logout").addEventListener("click",()=>{
   if(token)api("logout").catch(()=>{});
-  token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;firms=[];firmsLoaded=false;
+  token=null;store.set("tj_token",null);clearInterval(poll);trades=[];loaded=false;firms=[];firmsLoaded=false;anItems=[];anLoaded=false;
   $("#lpw").type="password";$("#eye").setAttribute("aria-pressed","false");$("#eye").setAttribute("aria-label","Show password");
   me=null;viewing=null;store.set("tj_me",null);store.set("tj_name",null);
   ["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=true);$("#login").hidden=false;
@@ -751,11 +834,11 @@ let section="journal";
 function renderTabs(){
   /* Each trader sees only their own data. Tabs switch between the journal and prop firms. */
   viewing=me;const t=$("#tabs");t.hidden=false;
-  t.innerHTML=[["journal","Trade journal"],["firms","Prop firms"]].map(([k,l])=>`<button class="tab${section===k?" on":""}" role="tab" aria-selected="${section===k}" data-sec="${k}">${l}</button>`).join("");
+  t.innerHTML=[["journal","Trade journal"],["analysis","Analysis"],["firms","Prop firms"]].map(([k,l])=>`<button class="tab${section===k?" on":""}" role="tab" aria-selected="${section===k}" data-sec="${k}">${l}</button>`).join("");
   $("#tradeForm").hidden=false;$("#jGrid").style.gridTemplateColumns="";
-  const j=section==="journal";$("#stats").hidden=!j;$("#period").hidden=!j||!$("#period").textContent;$("#jGrid").hidden=!j;$("#firmsView").hidden=j;
+  const j=section==="journal";$("#stats").hidden=!j;$("#period").hidden=!j||!$("#period").textContent;$("#jGrid").hidden=!j;$("#firmsView").hidden=section!=="firms";$("#anView").hidden=section!=="analysis";
 }
-function setSection(k){section=k;renderTabs();try{history.replaceState(null,"",k==="firms"?"#prop-firms":location.pathname+location.search)}catch(e){}if(k==="firms")loadFirms();}
+function setSection(k){section=k;renderTabs();try{history.replaceState(null,"",k==="firms"?"#prop-firms":k==="analysis"?"#analysis":location.pathname+location.search)}catch(e){}if(k==="firms")loadFirms();if(k==="analysis")loadAnalysis();}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)setSection(b.dataset.sec)});
 
 function mine(){return trades.filter(t=>t.trader===viewing).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0))}
@@ -898,9 +981,9 @@ function dpInit(inp){
 }
 document.querySelectorAll("input.dp").forEach(dpInit);
 
-/* ---------- pair dropdown ---------- */
-{
-  const inp=$("#fPair"),menu=$("#pairMenu"),box=$("#pairCombo");let items=[],act=-1;
+/* ---------- pair dropdown (used by the trade form and the analysis form) ---------- */
+function pairCombo(inpId,menuId,boxId,btnId,pre){
+  const inp=$("#"+inpId),menu=$("#"+menuId),box=$("#"+boxId);let items=[],act=-1;
   const recent=()=>{const seen=new Set(),out=[];for(const t of mine())if(t.pair&&!seen.has(t.pair)){seen.add(t.pair);out.push([t.pair,PAIR_NAME[t.pair]||"Used before"]);if(out.length>=4)break}return out};
   function build(){
     const q=inp.value.trim().toUpperCase(),ql=inp.value.trim().toLowerCase();
@@ -908,8 +991,8 @@ document.querySelectorAll("input.dp").forEach(dpInit);
     const groups=[];const rc=recent().filter(match);if(rc.length&&!q)groups.push(["Recently used",rc]);
     for(const[g,list]of PAIR_GROUPS){const m=list.filter(match);if(m.length)groups.push([g,m])}
     items=[];let html="";
-    for(const[g,list]of groups){html+=`<div class="cg">${esc(g)}</div>`;for(const[c,n]of list){const i=items.length;items.push(c);html+=`<div class="co${c===inp.value.trim().toUpperCase()?" sel":""}" role="option" id="po${i}" data-i="${i}"><b>${esc(c)}</b><span>${esc(n)}</span></div>`}}
-    if(q&&!items.includes(q)&&/^[A-Z0-9.]{2,15}$/.test(q)){const i=items.length;items.push(q);html+=`<div class="cg">Other</div><div class="co" role="option" id="po${i}" data-i="${i}"><b>Use “${esc(q)}”</b><span>Custom pair</span></div>`}
+    for(const[g,list]of groups){html+=`<div class="cg">${esc(g)}</div>`;for(const[c,n]of list){const i=items.length;items.push(c);html+=`<div class="co${c===inp.value.trim().toUpperCase()?" sel":""}" role="option" id="${pre}${i}" data-i="${i}"><b>${esc(c)}</b><span>${esc(n)}</span></div>`}}
+    if(q&&!items.includes(q)&&/^[A-Z0-9.]{2,15}$/.test(q)){const i=items.length;items.push(q);html+=`<div class="cg">Other</div><div class="co" role="option" id="${pre}${i}" data-i="${i}"><b>Use “${esc(q)}”</b><span>Custom pair</span></div>`}
     if(!items.length)html='<div class="cempty">No pairs found</div>';
     menu.innerHTML=html;act=items.length?0:-1;mark();
   }
@@ -925,11 +1008,12 @@ document.querySelectorAll("input.dp").forEach(dpInit);
     else if(e.key==="Enter"&&!menu.hidden&&act>=0){e.preventDefault();pick(act)}
     else if(e.key==="Escape"||e.key==="Tab")close();
   });
-  $("#pairBtn").addEventListener("click",()=>{if(menu.hidden){inp.focus();open()}else close()});
+  $("#"+btnId).addEventListener("click",()=>{if(menu.hidden){inp.focus();open()}else close()});
   menu.addEventListener("mousedown",e=>e.preventDefault());
-  menu.addEventListener("click",e=>{const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
-  document.addEventListener("click",e=>{if(!box.contains(e.target))close()});
+  menu.addEventListener("click",e=>{e.stopPropagation();const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
+  document.addEventListener("click",e=>{if(e.target.isConnected&&!box.contains(e.target))close()});
 }
+pairCombo("fPair","pairMenu","pairCombo","pairBtn","po");
 
 function updPnl(){
   const r=$("#fRes").value,a=Math.abs(num($("#fPnl").value)||0),inp=$("#fPnl"),h=$("#pnlHint");
@@ -976,7 +1060,10 @@ $("#fAfter").addEventListener("change",e=>{addFiles(e.target.files,"after");e.ta
 document.addEventListener("paste",e=>{
   if(!me||$("#app").hidden)return;
   const imgs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
-  if(imgs.length){e.preventDefault();addFiles(imgs);fmsg("Pasted into "+(zoneOn==="before"?"Before trade":"After trade")+".",true)}
+  if(!imgs.length)return;
+  if(section==="analysis"){e.preventDefault();anAdd(imgs);anMsg("Screenshot pasted.",true);return}
+  if(section!=="journal")return;
+  e.preventDefault();addFiles(imgs);fmsg("Pasted into "+(zoneOn==="before"?"Before trade":"After trade")+".",true)
 });
 
 function resetForm(){
@@ -1054,6 +1141,7 @@ $("#list").addEventListener("click",async e=>{
 
 /* ---------- screenshot viewer ---------- */
 let vShots=[],vi=0,vT=null;
+function openShots(list,title,start){vShots=list;if(!vShots.length)return;vT={pair:title.pair,date:title.date};vi=start||0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
 function openViewer(id,z){const t=trades.find(x=>x.id===id);if(!t)return;
   vShots=[...(t.shots||[]).map(x=>["Before trade",x]),...(t.shotsAfter||[]).map(x=>["After trade",x])];if(!vShots.length)return;
   vT=t;vi=z==="after"?Math.max(0,(t.shots||[]).length):0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
@@ -1173,6 +1261,107 @@ $("#firmForm").addEventListener("submit",async e=>{
   menu.addEventListener("click",e=>{e.stopPropagation();const o=e.target.closest(".co");if(o)pick(+o.dataset.i)});
   document.addEventListener("click",e=>{if(e.target.isConnected&&!box.contains(e.target))close()});
 }
+
+/* ---------- analysis ---------- */
+let anItems=[],anLoaded=false,anEdit=null,anBias="Neutral",anTf="",anKeep=[],anPending=[];
+const TFS=["M5","M15","M30","H1","H4","D1","W1"];
+pairCombo("aPair","aPairMenu","aPairCombo","aPairBtn","ao");
+$("#aTf").innerHTML=TFS.map(t=>`<button type="button" data-v="${t}">${t}</button>`).join("");
+$("#aTf").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;anTf=anTf===b.dataset.v?"":b.dataset.v;markTf()});
+function markTf(){$("#aTf").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===anTf))}
+function setBias(v){anBias=v;$("#aBias").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+$("#aBias").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setBias(b.dataset.v)});
+const anMsg=(t,ok)=>{const m=$("#aMsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
+function anDraw(){
+  $("#aThumbs").innerHTML=anKeep.map((id,i)=>`<div><img src="${imgUrl(id,300)}" alt="" referrerpolicy="no-referrer"><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
+    anPending.map((p,i)=>`<div><img src="${p.url}" alt=""><button type="button" data-rp="${i}" aria-label="Remove screenshot">×</button></div>`).join("");
+}
+function anAdd(files){for(const f of files){if(f&&f.type.startsWith("image/"))anPending.push({file:f,url:URL.createObjectURL(f)})}anDraw()}
+$("#aThumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rk!=null)anKeep.splice(+b.dataset.rk,1);
+  if(b.dataset.rp!=null){const[p]=anPending.splice(+b.dataset.rp,1);URL.revokeObjectURL(p.url)}anDraw()});
+$("#aFiles").addEventListener("change",e=>{anAdd(e.target.files);e.target.value=""});
+{const d=$("#aDrop");["dragenter","dragover"].forEach(x=>d.addEventListener(x,e=>{e.preventDefault();d.classList.add("over")}));["dragleave","drop"].forEach(x=>d.addEventListener(x,e=>{e.preventDefault();d.classList.remove("over")}));d.addEventListener("drop",e=>anAdd(e.dataTransfer.files))}
+function resetAn(){
+  anEdit=null;anPending.forEach(p=>URL.revokeObjectURL(p.url));anPending=[];anKeep=[];anTf="";
+  $("#anForm").reset();$("#aDate").value=today();dpSync();setBias("Neutral");markTf();anDraw();anMsg("");
+  $("#anTitle").textContent="New analysis";$("#aSave").textContent="Save analysis";$("#aCancel").hidden=true;
+}
+function closeAnForm(){$("#anForm").classList.remove("fopen");$("#anTog").setAttribute("aria-expanded","false")}
+$("#aCancel").addEventListener("click",()=>{resetAn();closeAnForm()});
+$("#anTog").addEventListener("click",()=>{const f=$("#anForm");f.classList.add("fopen");$("#anTog").setAttribute("aria-expanded","true");$("#aCancel").hidden=false;f.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("#aTitle").focus({preventScroll:true}),350)});
+async function loadAnalysis(){
+  if(!token)return;
+  if(!anLoaded)$("#anList").innerHTML=SKEL;
+  try{const j=await api("listAnalysis");anItems=j.items||[];anLoaded=true;renderAn()}
+  catch(err){if(err.code!=="auth")$("#anList").innerHTML='<p class="empty">Could not load analysis: '+esc(err.message)+'</p>'}
+}
+function renderAn(){
+  const all=anItems.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(+b.createdAt||0)-(+a.createdAt||0));
+  const bull=all.filter(a=>a.bias==="Bullish").length,bear=all.filter(a=>a.bias==="Bearish").length;
+  const wk=(()=>{const n=new Date(),off=(n.getDay()+6)%7;return ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-off))})();
+  const thisWeek=all.filter(a=>(a.date||"")>=wk).length,shots=all.reduce((s,a)=>s+(a.shots||[]).length,0);
+  $("#aStats").innerHTML=[[all.length,"Analyses saved"],[thisWeek,"This week"],[bull,"Bullish","pos"],[bear,"Bearish","neg"],[shots,"Screenshots"]].map(([v,k,c])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+  const pairs=[...new Set(all.map(a=>a.pair).filter(Boolean))].sort(),fp=$("#aFPair"),cur=fp.value;
+  fp.innerHTML='<option value="">All pairs</option>'+pairs.map(p=>`<option${p===cur?" selected":""}>${esc(p)}</option>`).join("");
+  const q=$("#aSearch").value.trim().toLowerCase(),pb=$("#aFBias").value,pp=fp.value;
+  const list=all.filter(a=>(!pb||a.bias===pb)&&(!pp||a.pair===pp)&&(!q||((a.title||"")+" "+(a.pair||"")+" "+(a.analysis||"")).toLowerCase().includes(q)));
+  if(!anLoaded){$("#anList").innerHTML=SKEL;return}
+  if(!all.length){$("#anList").innerHTML='<p class="empty">No analysis yet. Post your first one with the form.</p>';return}
+  if(!list.length){$("#anList").innerHTML='<p class="empty">No analysis matches these filters.</p>';return}
+  $("#anList").innerHTML=list.map(a=>{const sh=a.shots||[],long=(a.analysis||"").length>320;return `<article class="acard">
+    ${sh.length?`<button class="ashot" data-av="${esc(a.id)}" data-ai="0" aria-label="Open screenshot"><img src="${imgUrl(sh[0],1200)}" alt="Chart: ${esc(a.title||a.pair)}" loading="lazy" referrerpolicy="no-referrer">${sh.length>1?`<i>+${sh.length-1} more</i>`:""}</button>`:""}
+    ${sh.length>1?`<div class="astrip">${sh.slice(1,5).map((id,i)=>`<button data-av="${esc(a.id)}" data-ai="${i+1}" aria-label="Open screenshot ${i+2}"><img src="${imgUrl(id,300)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>`:""}
+    <div class="abody">
+      <div class="ahead"><h4>${esc(a.title||((a.pair||"")+" analysis"))}</h4><span class="bias ${esc(a.bias)}">${esc(a.bias||"Neutral")}</span></div>
+      <div class="ameta">${[a.pair,a.timeframe,fmtDate(a.date)].filter(Boolean).map(esc).join(" · ")}</div>
+      ${a.analysis?`<p class="atext${long?" clamp":""}">${esc(a.analysis)}</p>${long?`<button class="more" data-more>Read more</button>`:""}`:""}
+      <div class="acts"><button class="btn sm" data-aedit="${esc(a.id)}">Edit</button><button class="btn sm" data-adel="${esc(a.id)}">Delete</button></div>
+    </div>
+  </article>`}).join("");
+}
+$("#aSearch").addEventListener("input",renderAn);$("#aFPair").addEventListener("change",renderAn);$("#aFBias").addEventListener("change",renderAn);
+function startAnEdit(id){
+  const a=anItems.find(x=>x.id===id);if(!a)return;resetAn();anEdit=id;
+  $("#aTitle").value=a.title||"";$("#aDate").value=a.date||today();dpSync();$("#aPair").value=a.pair||"";anTf=a.timeframe||"";markTf();setBias(a.bias||"Neutral");
+  $("#aText").value=a.analysis||"";anKeep=[...(a.shots||[])];anDraw();
+  $("#anTitle").textContent="Edit analysis";$("#aSave").textContent="Update analysis";$("#aCancel").hidden=false;
+  const f=$("#anForm");f.classList.add("fopen");f.scrollIntoView({behavior:"smooth",block:"start"});
+}
+let adelArm=null;
+$("#anList").addEventListener("click",async e=>{
+  const v=e.target.closest("[data-av]"),ed=e.target.closest("[data-aedit]"),dl=e.target.closest("[data-adel]"),mo=e.target.closest("[data-more]");
+  if(v){const a=anItems.find(x=>x.id===v.dataset.av);if(a)openShots((a.shots||[]).map(id=>["Analysis",id]),{pair:a.title||a.pair,date:a.date},+v.dataset.ai)}
+  if(mo){const p=mo.previousElementSibling;const open=p.classList.toggle("clamp");mo.textContent=open?"Read more":"Show less"}
+  if(ed)startAnEdit(ed.dataset.aedit);
+  if(dl){const id=dl.dataset.adel;
+    if(adelArm!==id){adelArm=id;dl.textContent="Tap again to delete";dl.classList.add("red");setTimeout(()=>{if(adelArm===id){adelArm=null;renderAn()}},4000);return}
+    adelArm=null;
+    try{busy("Deleting analysis","Removing it from your sheet…",null);await api("deleteAnalysis",{id});anItems=anItems.filter(a=>a.id!==id);if(anEdit===id)resetAn();renderAn();await busyDone("Analysis deleted","")}catch(err){busyHide();dl.textContent="Could not delete"}
+  }
+});
+$("#anForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!me||!token)return;
+  const title=$("#aTitle").value.trim(),text=$("#aText").value.trim();
+  if(!title&&!text)return anMsg("Add a title or write your analysis.");
+  const btn=$("#aSave");btn.disabled=true;const editing=!!anEdit,ttl=editing?"Updating analysis":"Saving analysis";
+  try{
+    const shots=[...anKeep],total=anPending.length,steps=total+2;
+    anMsg("");busy(ttl,total?"Preparing screenshots…":"Saving your analysis…",0.05);
+    for(let i=0;i<total;i++){
+      busy(ttl,"Uploading screenshot "+(i+1)+" of "+total+"…",(i+0.15)/steps);
+      const data=await compress(anPending[i].file);
+      const r=await api("upload",{name:"analysis-"+($("#aPair").value||"chart")+"-"+$("#aDate").value+"-"+(i+1)+".jpg",mime:"image/jpeg",data});
+      shots.push(r.id);busy(ttl,"Uploaded screenshot "+(i+1)+" of "+total,(i+1)/steps);
+    }
+    busy(ttl,"Saving your analysis…",(total+0.4)/steps);
+    await api("saveAnalysis",{item:{id:anEdit||"",date:$("#aDate").value,title,pair:$("#aPair").value.trim().toUpperCase(),timeframe:anTf,bias:anBias,analysis:text,shots}});
+    busy(ttl,"Refreshing…",(total+1.2)/steps);
+    await loadAnalysis();resetAn();closeAnForm();
+    await busyDone(editing?"Analysis updated":"Analysis saved",title||"");
+  }catch(err){busyHide();if(err.code!=="auth")anMsg("Could not save: "+(err&&err.message||err))}
+  finally{btn.disabled=false}
+});
 
 /* ---------- boot ---------- */
 resetForm();

@@ -28,6 +28,9 @@ function doPost(e) {
     if (a === 'listFirms') return json(listFirms(who));
     if (a === 'saveFirm') return json(saveFirm(who, b.firm || {}));
     if (a === 'deleteFirm') return json(deleteFirm(who, String(b.id || '')));
+    if (a === 'listAnalysis') return json(listAnalysis(who));
+    if (a === 'saveAnalysis') return json(saveAnalysis(who, b.item || {}));
+    if (a === 'deleteAnalysis') return json(deleteAnalysis(who, String(b.id || '')));
     if (a === 'logout') { PropertiesService.getScriptProperties().deleteProperty('s_' + b.token); return json({ ok: true }); }
     return json({ ok: false, error: 'bad_action' });
   } catch (err) {
@@ -270,6 +273,84 @@ function deleteFirm(who, id) {
     const sh = firmSheet(who);
     const hit = firmRows(sh).find(r => r.id === id);
     if (hit) sh.deleteRow(hit.row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------- Analysis (saved in the "Analysis" tab of the logins sheet) ---------- */
+const HEAD_A = ['id', 'trader', 'date', 'title', 'pair', 'timeframe', 'bias', 'analysis', 'shots', 'createdAt', 'updatedAt'];
+
+function analysisSheet() {
+  const b = book();
+  let sh = b.getSheetByName('Analysis');
+  if (!sh) {
+    sh = b.insertSheet('Analysis');
+    sh.getRange(1, 1, 1, HEAD_A.length).setValues([HEAD_A]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, HEAD_A.length).setNumberFormat('@');
+  }
+  return sh;
+}
+
+function listAnalysis(who) {
+  const sh = analysisSheet();
+  if (sh.getLastRow() < 2) return { ok: true, items: [] };
+  const items = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD_A.length).getDisplayValues().map(r => {
+    const o = {};
+    HEAD_A.forEach((h, i) => { o[h] = r[i]; });
+    o.shots = o.shots ? o.shots.split(',').filter(Boolean) : [];
+    return o;
+  }).filter(o => o.id && o.trader === who);
+  return { ok: true, items: items };
+}
+
+function saveAnalysis(who, a) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = analysisSheet();
+    const last = sh.getLastRow();
+    const ids = last >= 2 ? sh.getRange(2, 1, last - 1, 2).getDisplayValues() : [];
+    let id = String(a.id || ''), rowNo = -1, created = String(Date.now());
+    if (id) {
+      const i = ids.findIndex(r => r[0] === id);
+      if (i >= 0) {
+        if (ids[i][1] !== who) return { ok: false, error: 'forbidden', message: 'You can only edit your own analysis.' };
+        rowNo = i + 2;
+        created = sh.getRange(rowNo, HEAD_A.indexOf('createdAt') + 1).getDisplayValue() || created;
+      }
+    } else {
+      id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+    const title = String(a.title || '').trim().slice(0, 120);
+    const text = String(a.analysis || '').trim().slice(0, 20000);
+    if (!title && !text) return { ok: false, error: 'invalid', message: 'Add a title or write your analysis.' };
+    const shots = (Array.isArray(a.shots) ? a.shots : []).map(s => String(s).replace(/[^A-Za-z0-9_-]/g, '')).filter(Boolean).join(',');
+    const bias = ['Bullish', 'Bearish', 'Neutral'].indexOf(a.bias) >= 0 ? a.bias : 'Neutral';
+    const values = [id, who, String(a.date || '').slice(0, 10), title, String(a.pair || '').trim().toUpperCase().slice(0, 20),
+      String(a.timeframe || '').slice(0, 10), bias, text, shots, created, String(Date.now())];
+    if (rowNo < 0) { rowNo = sh.getLastRow() + 1; sh.getRange(rowNo, 1, 1, HEAD_A.length).setNumberFormat('@'); }
+    sh.getRange(rowNo, 1, 1, HEAD_A.length).setValues([values]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteAnalysis(who, id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = analysisSheet();
+    const last = sh.getLastRow();
+    if (last < 2) return { ok: true };
+    const ids = sh.getRange(2, 1, last - 1, 2).getDisplayValues();
+    const i = ids.findIndex(r => r[0] === id);
+    if (i < 0) return { ok: true };
+    if (ids[i][1] !== who) return { ok: false, error: 'forbidden', message: 'You can only delete your own analysis.' };
+    sh.deleteRow(i + 2);
     return { ok: true };
   } finally {
     lock.releaseLock();
