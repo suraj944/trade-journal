@@ -11,7 +11,8 @@ Founded by Suraj & Somnath.
 - Risk : reward is worked out from entry, SL and TP.
 - Attach chart screenshots by drag and drop, file picker, or Ctrl+V paste.
 - Stats for each trader: trades, wins, losses, win rate and net P&L.
-- Search and filter by pair or result, and see your partner's journal (read-only).
+- Search and filter by pair or result.
+- Private journals: each trader only sees their own trades, stats and screenshots. The server only ever sends a trader their own trades.
 - A new profit affirmation each time the page is opened.
 - Midnight black and gold design, using DM Serif Display and Plus Jakarta Sans.
 

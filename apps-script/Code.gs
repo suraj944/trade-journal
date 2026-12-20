@@ -21,7 +21,7 @@ function doPost(e) {
     if (a === 'login') return json(login(b));
     const who = auth(b.token);
     if (!who) return json({ ok: false, error: 'auth', message: 'Your session has ended. Please sign in again.' });
-    if (a === 'list') return json({ ok: true, trades: listTrades(), traders: traders() });
+    if (a === 'list') { const t = traders(); return json({ ok: true, trades: listTrades().filter(x => x.trader === who), traders: { [who]: t[who] || who } }); }
     if (a === 'save') return json(saveTrade(who, b.trade || {}));
     if (a === 'delete') return json(deleteTrade(who, String(b.id || '')));
     if (a === 'upload') return json(upload(b));
@@ -69,7 +69,7 @@ function login(b) {
   cache.remove('f_' + id);
   const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
   PropertiesService.getScriptProperties().setProperty('s_' + token, JSON.stringify({ id: id, exp: Date.now() + SESSION_DAYS * 864e5 }));
-  return { ok: true, token: token, id: id, name: row.name || id, traders: traders() };
+  return { ok: true, token: token, id: id, name: row.name || id, traders: { [id]: row.name || id } };
 }
 
 function auth(token) {

@@ -422,7 +422,7 @@ $("#loginForm").addEventListener("submit",async e=>{
   try{
     const j=await api("login",{id,pw});
     token=j.token;store.set("tj_token",token);
-    Object.assign(TRADERS,j.traders||{});TRADERS[j.id]=j.name||j.id;store.set("tj_name",TRADERS[j.id]);
+    for(const k in TRADERS)delete TRADERS[k];TRADERS[j.id]=j.name||j.id;store.set("tj_name",TRADERS[j.id]);
     $("#welName").textContent="Welcome back, "+TRADERS[j.id].replace(" Trader","");
     $("#lform").classList.add("out");$("#done").classList.add("in");
     const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -459,8 +459,7 @@ async function loadTrades(){
   if(!token)return;
   try{
     const j=await api("list");
-    Object.assign(TRADERS,j.traders||{});
-    trades=(j.trades||[]).map(t=>({...t,entry:num(t.entry),sl:num(t.sl),tp:num(t.tp),lot:num(t.lot),pnl:num(t.pnl),createdAt:+t.createdAt||0}));
+    trades=(j.trades||[]).filter(t=>t.trader===me).map(t=>({...t,entry:num(t.entry),sl:num(t.sl),tp:num(t.tp),lot:num(t.lot),pnl:num(t.pnl),createdAt:+t.createdAt||0}));
     loaded=true;renderTabs();render();
   }catch(err){if(err.code!=="auth"&&!loaded)$("#list").innerHTML='<p class="empty">Could not load trades: '+esc(err.message)+'</p>'}
 }
@@ -469,9 +468,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)loadTr
 const imgUrl=(id,w)=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||800);
 
 function renderTabs(){
-  $("#tabs").innerHTML=Object.keys(TRADERS).map(id=>`<button class="tab${id===viewing?" on":""}" role="tab" aria-selected="${id===viewing}" data-id="${id}">${id===me?"My trades":esc(TRADERS[id])}</button>`).join("");
-  $("#tradeForm").hidden=viewing!==me;
-  document.querySelector(".grid").style.gridTemplateColumns=viewing!==me?"minmax(0,1fr)":"";
+  /* Each trader sees only their own journal */
+  viewing=me;$("#tabs").hidden=true;$("#tradeForm").hidden=false;
+  document.querySelector(".grid").style.gridTemplateColumns="";
 }
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;viewing=b.dataset.id;renderTabs();render()});
 
