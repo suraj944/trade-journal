@@ -187,6 +187,20 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
 .drop.over{border-color:var(--gold)}
 .drop label{display:inline;margin:0;color:var(--gold);text-decoration:underline;cursor:pointer;font-size:14px}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.zone{border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;transition:border-color .2s}
+.zone.on{border-color:var(--gold)}
+.zh b{display:block;font-size:13px;font-weight:600}.zh span{display:block;font-size:12px;color:var(--grey);margin-bottom:8px}
+.zone .drop{padding:12px 8px;font-size:13px}
+.zone .thumbs div{width:64px;height:46px}
+@media(max-width:420px){.zones{grid-template-columns:minmax(0,1fr)}}
+.shots2{display:grid;grid-template-columns:1fr 1fr;height:100%;min-height:160px}
+.shots2 .half{position:relative;border:0;padding:0;background:var(--panel2);cursor:pointer;min-height:160px}
+.shots2 .half+.half{border-left:1px solid var(--line)}
+.shots2 .half img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shots2 .half em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--grey)}
+.tagx{position:absolute;left:8px;top:8px;background:rgba(12,13,16,.85);color:var(--ink);font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;z-index:1}
+.tagx.a{color:var(--gold)}
 .thumbs div{position:relative;width:84px;height:60px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block;border-radius:8px}
 .thumbs button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--gold);color:#1c1606;font-weight:700;line-height:1}
@@ -254,12 +268,19 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
         </div>
         <label for="fReason">Description / reason</label>
         <textarea id="fReason" placeholder="Why did you take this trade? Setup, confirmation, what happened, what you learned."></textarea>
-        <label>Screenshots</label>
-        <div class="drop" id="drop">
-          <span id="dropTxt">Drop chart images here, paste with Ctrl+V, or <label for="fFiles">choose files</label></span>
-          <input id="fFiles" type="file" accept="image/*" multiple hidden>
+        <div class="zones">
+          <div class="zone on" data-z="before">
+            <div class="zh"><b>Before trade</b><span>Your setup at entry</span></div>
+            <div class="drop" data-z="before">Drop, paste or <label for="fBefore">choose</label><input id="fBefore" type="file" accept="image/*" multiple hidden></div>
+            <div class="thumbs" data-z="before"></div>
+          </div>
+          <div class="zone" data-z="after">
+            <div class="zh"><b>After trade</b><span>How it played out</span></div>
+            <div class="drop" data-z="after">Drop, paste or <label for="fAfter">choose</label><input id="fAfter" type="file" accept="image/*" multiple hidden></div>
+            <div class="thumbs" data-z="after"></div>
+          </div>
         </div>
-        <div class="thumbs" id="thumbs"></div>
+        <p class="hint" style="margin-top:8px">Ctrl+V pastes into the highlighted box. Click a box to choose it.</p>
         <p class="msg" id="fmsg" role="status"></p>
         <div class="fbtns">
           <button type="button" class="btn" id="cancelEdit" hidden>Cancel</button>
@@ -389,7 +410,8 @@ document.querySelectorAll(".qnext").forEach(b=>b.addEventListener("click",showQu
 $("#pairs").innerHTML=PAIRS.map(p=>`<option value="${p}">`).join("");
 
 let me=null,viewing=null,trades=[],loaded=false,token=null,poll=null;
-let editId=null,keep=[],pending=[],dir="Buy",firstTime=false;
+let editId=null,dir="Buy",firstTime=false,zoneOn="before";
+const Z={before:{keep:[],pending:[]},after:{keep:[],pending:[]}};
 
 async function hash(id,pw){
   const data=new TextEncoder().encode("tj|"+id+"|"+pw);
@@ -510,14 +532,17 @@ function render(){
 }
 
 function card(t){
-  const shots=t.shots||[],rr=rrOf(t.entry,t.sl,t.tp),own=t.trader===me;
+  const shots=t.shots||[],after=t.shotsAfter||[],rr=rrOf(t.entry,t.sl,t.tp),own=t.trader===me;
   const pnl=Number(t.pnl);
   const f=v=>v==null||v===""?"-":esc(v);
   return `<article class="card ${t.result==="Win"?"win":t.result==="Loss"?"loss":""}">
-    <button class="shot" data-view="${esc(t.id)}" ${shots.length?"":"disabled"} aria-label="Open screenshot">
-      ${shots.length?`<img src="${imgUrl(shots[0],800)}" referrerpolicy="no-referrer" alt="Chart for ${esc(t.pair)}" loading="lazy">`:"<em>No screenshot</em>"}
+    ${after.length?`<div class="shot shots2">
+      <button class="half" data-view="${esc(t.id)}" data-vz="before" ${shots.length?"":"disabled"} aria-label="Open before-trade screenshot"><span class="tagx">Before</span>${shots.length?`<img src="${imgUrl(shots[0],600)}" referrerpolicy="no-referrer" alt="Before: ${esc(t.pair)}" loading="lazy">`:"<em>None</em>"}</button>
+      <button class="half" data-view="${esc(t.id)}" data-vz="after" aria-label="Open after-trade screenshot"><span class="tagx a">After</span><img src="${imgUrl(after[0],600)}" referrerpolicy="no-referrer" alt="After: ${esc(t.pair)}" loading="lazy"></button>
+    </div>`:`<button class="shot" data-view="${esc(t.id)}" data-vz="before" ${shots.length?"":"disabled"} aria-label="Open screenshot">
+      ${shots.length?`<span class="tagx">Before</span><img src="${imgUrl(shots[0],800)}" referrerpolicy="no-referrer" alt="Chart for ${esc(t.pair)}" loading="lazy">`:"<em>No screenshot</em>"}
       ${shots.length>1?`<i>+${shots.length-1}</i>`:""}
-    </button>
+    </button>`}
     <div class="cb">
       <div class="top"><b class="pair">${esc(t.pair||"-")}</b><span class="tag ${esc(t.dir)}">${esc(t.dir||"")}</span><span class="tag ${esc(t.result)}">${esc(t.result||"Open")}</span>
         ${t.pnl!=null&&t.pnl!==""?`<span class="pnl ${pnl>0?"pos":pnl<0?"neg":""}">${money(pnl)}</span>`:""}</div>
@@ -556,31 +581,39 @@ function updRR(){const r=rrOf(num($("#fEntry").value),num($("#fSl").value),num($
 ["#fEntry","#fSl","#fTp"].forEach(s=>$(s).addEventListener("input",updRR));
 
 function drawThumbs(){
-  $("#thumbs").innerHTML=keep.map((id,i)=>`<div><img src="${imgUrl(id,300)}" alt="" referrerpolicy="no-referrer"><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
-    pending.map((p,i)=>`<div><img src="${p.url}" alt=""><button type="button" data-rp="${i}" aria-label="Remove screenshot">×</button></div>`).join("");
+  for(const z of ["before","after"]){
+    document.querySelector('.thumbs[data-z="'+z+'"]').innerHTML=Z[z].keep.map((id,i)=>`<div><img src="${imgUrl(id,300)}" alt="" referrerpolicy="no-referrer"><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
+      Z[z].pending.map((p,i)=>`<div><img src="${p.url}" alt=""><button type="button" data-rp="${i}" aria-label="Remove screenshot">×</button></div>`).join("");
+  }
 }
-$("#thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.rk!=null)keep.splice(+b.dataset.rk,1);
-  if(b.dataset.rp!=null){const[p]=pending.splice(+b.dataset.rp,1);URL.revokeObjectURL(p.url)}
+function setZone(z){zoneOn=z;document.querySelectorAll(".zone").forEach(e=>e.classList.toggle("on",e.dataset.z===z))}
+function addFiles(files,z){
+  z=z||zoneOn;
+  for(const f of files){if(f&&f.type.startsWith("image/"))Z[z].pending.push({file:f,url:URL.createObjectURL(f)})}
   drawThumbs();
+}
+document.querySelectorAll(".zone").forEach(zone=>{
+  const z=zone.dataset.z,drop=zone.querySelector(".drop");
+  zone.addEventListener("click",()=>setZone(z));
+  zone.querySelector(".thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
+    if(b.dataset.rk!=null)Z[z].keep.splice(+b.dataset.rk,1);
+    if(b.dataset.rp!=null){const[p]=Z[z].pending.splice(+b.dataset.rp,1);URL.revokeObjectURL(p.url)}
+    drawThumbs();
+  });
+  ["dragenter","dragover"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.add("over")}));
+  ["dragleave","drop"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.remove("over")}));
+  drop.addEventListener("drop",e=>{setZone(z);addFiles(e.dataTransfer.files,z)});
 });
-function addFiles(files){
-  for(const f of files){if(f&&f.type.startsWith("image/"))pending.push({file:f,url:URL.createObjectURL(f)})}
-  drawThumbs();
-}
-$("#fFiles").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
-const drop=$("#drop");
-["dragenter","dragover"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.add("over")}));
-["dragleave","drop"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.remove("over")}));
-drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+$("#fBefore").addEventListener("change",e=>{addFiles(e.target.files,"before");e.target.value=""});
+$("#fAfter").addEventListener("change",e=>{addFiles(e.target.files,"after");e.target.value=""});
 document.addEventListener("paste",e=>{
-  if(!me||viewing!==me||$("#app").hidden)return;
+  if(!me||$("#app").hidden)return;
   const imgs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
-  if(imgs.length){e.preventDefault();addFiles(imgs);fmsg(imgs.length+" screenshot pasted.",true)}
+  if(imgs.length){e.preventDefault();addFiles(imgs);fmsg("Pasted into "+(zoneOn==="before"?"Before trade":"After trade")+".",true)}
 });
 
 function resetForm(){
-  editId=null;keep=[];pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];
+  editId=null;for(const z of ["before","after"]){Z[z].pending.forEach(p=>URL.revokeObjectURL(p.url));Z[z].keep=[];Z[z].pending=[]}setZone("before");
   $("#tradeForm").reset();$("#fDate").value=today();setDir("Buy");updRR();drawThumbs();
   $("#formTitle").textContent="New trade";$("#saveBtn").textContent="Save trade";$("#cancelEdit").hidden=true;fmsg("");
 }
@@ -592,7 +625,7 @@ function startEdit(id){
   $("#fDate").value=t.date||today();$("#fPair").value=t.pair||"";setDir(t.dir||"Buy");
   $("#fEntry").value=t.entry??"";$("#fSl").value=t.sl??"";$("#fTp").value=t.tp??"";$("#fLot").value=t.lot??"";
   $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl??"";$("#fReason").value=t.reason||"";
-  keep=[...(t.shots||[])];drawThumbs();updRR();
+  Z.before.keep=[...(t.shots||[])];Z.after.keep=[...(t.shotsAfter||[])];drawThumbs();updRR();
   $("#formTitle").textContent="Edit trade";$("#saveBtn").textContent="Update trade";$("#cancelEdit").hidden=false;
   $("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -614,17 +647,19 @@ $("#tradeForm").addEventListener("submit",async e=>{
   if(!$("#fDate").value)return fmsg("Choose the date.");
   const btn=$("#saveBtn");btn.disabled=true;
   try{
-    const shots=[...keep];
-    for(let i=0;i<pending.length;i++){
-      fmsg("Uploading screenshot "+(i+1)+" of "+pending.length+"…",true);
-      const data=await compress(pending[i].file);
-      const r=await api("upload",{name:(pair+"-"+$("#fDate").value+"-"+(i+1)+".jpg"),mime:"image/jpeg",data});
-      shots.push(r.id);
+    const out={before:[...Z.before.keep],after:[...Z.after.keep]};
+    const total=Z.before.pending.length+Z.after.pending.length;let n=0;
+    for(const z of ["before","after"])for(const p of Z[z].pending){
+      n++;fmsg("Uploading screenshot "+n+" of "+total+"…",true);
+      const data=await compress(p.file);
+      const r=await api("upload",{name:(pair+"-"+$("#fDate").value+"-"+z+"-"+n+".jpg"),mime:"image/jpeg",data});
+      out[z].push(r.id);
     }
+    const shots=out.before,shotsAfter=out.after;
     fmsg("Saving…",true);
     await api("save",{trade:{id:editId||"",date:$("#fDate").value,pair,dir,
       entry:num($("#fEntry").value),sl:num($("#fSl").value),tp:num($("#fTp").value),lot:num($("#fLot").value),
-      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots}});
+      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots,shotsAfter}});
     const was=!!editId;resetForm();fmsg(was?"Trade updated.":"Trade saved.",true);
     loadTrades();
   }catch(err){if(err.code!=="auth")fmsg("Could not save: "+(err&&err.message||err))}
@@ -635,7 +670,7 @@ $("#tradeForm").addEventListener("submit",async e=>{
 let delArm=null;
 $("#list").addEventListener("click",async e=>{
   const v=e.target.closest("[data-view]"),ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
-  if(v)openViewer(v.dataset.view);
+  if(v)openViewer(v.dataset.view,v.dataset.vz);
   if(ed)startEdit(ed.dataset.edit);
   if(dl){
     const id=dl.dataset.del;
@@ -647,8 +682,10 @@ $("#list").addEventListener("click",async e=>{
 
 /* ---------- screenshot viewer ---------- */
 let vShots=[],vi=0,vT=null;
-function openViewer(id){const t=trades.find(x=>x.id===id);if(!t||!(t.shots||[]).length)return;vT=t;vShots=t.shots;vi=0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
-function showShot(){$("#vImg").src=imgUrl(vShots[vi],2000);$("#vCap").textContent=(vT.pair||"")+" · "+fmtDate(vT.date)+" · "+(vi+1)+" of "+vShots.length;$("#vPrev").disabled=$("#vNext").disabled=vShots.length<2}
+function openViewer(id,z){const t=trades.find(x=>x.id===id);if(!t)return;
+  vShots=[...(t.shots||[]).map(x=>["Before trade",x]),...(t.shotsAfter||[]).map(x=>["After trade",x])];if(!vShots.length)return;
+  vT=t;vi=z==="after"?Math.max(0,(t.shots||[]).length):0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
+function showShot(){const[lbl,id]=vShots[vi];$("#vImg").src=imgUrl(id,2000);$("#vCap").textContent=lbl+" · "+(vT.pair||"")+" · "+fmtDate(vT.date)+" · "+(vi+1)+" of "+vShots.length;$("#vPrev").disabled=$("#vNext").disabled=vShots.length<2}
 const step=d=>{vi=(vi+d+vShots.length)%vShots.length;showShot()};
 $("#vPrev").addEventListener("click",()=>step(-1));$("#vNext").addEventListener("click",()=>step(1));
 $("#vClose").addEventListener("click",()=>{$("#viewer").hidden=true});

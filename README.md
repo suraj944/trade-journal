@@ -9,7 +9,7 @@ Founded by Suraj & Somnath.
 - Separate sign-in for each trader. IDs and passwords are checked live against the "Trade Journal Logins" Google Sheet.
 - Log every trade with the date, pair, Buy or Sell, entry, stop loss, take profit, lot size, result, P&L and your reason.
 - Risk : reward is worked out from entry, SL and TP.
-- Attach chart screenshots by drag and drop, file picker, or Ctrl+V paste.
+- Attach **Before trade** and **After trade** chart screenshots by drag and drop, file picker, or Ctrl+V paste. Trade cards show them side by side.
 - Stats for each trader: trades, wins, losses, win rate and net P&L.
 - Search and filter by pair, result and date (today, this week, this month, last 30 days, last month or a custom range). Stats follow the chosen dates.
 - Private journals: each trader only sees their own trades, stats and screenshots. The server only ever sends a trader their own trades.

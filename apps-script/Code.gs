@@ -8,7 +8,7 @@
 const SHEET_ID = '1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg';
 const FOLDER_NAME = 'Trade Journal Screenshots';
 const SESSION_DAYS = 30;
-const HEAD = ['id', 'trader', 'date', 'pair', 'dir', 'entry', 'sl', 'tp', 'lot', 'result', 'pnl', 'reason', 'shots', 'createdAt', 'updatedAt'];
+const HEAD = ['id', 'trader', 'date', 'pair', 'dir', 'entry', 'sl', 'tp', 'lot', 'result', 'pnl', 'reason', 'shots', 'createdAt', 'updatedAt', 'shotsAfter'];
 
 function doGet() {
   return json({ ok: true, app: 'Trade Journal API' });
@@ -93,6 +93,11 @@ function tradesSheet() {
     sh.setFrozenRows(1);
     sh.getRange(2, 1, sh.getMaxRows() - 1, HEAD.length).setNumberFormat('@');
   }
+  if (sh.getMaxColumns() < HEAD.length) sh.insertColumnsAfter(sh.getMaxColumns(), HEAD.length - sh.getMaxColumns());
+  if (sh.getRange(1, HEAD.length).getValue() !== HEAD[HEAD.length - 1]) {
+    sh.getRange(1, HEAD.length).setValue(HEAD[HEAD.length - 1]).setFontWeight('bold');
+    sh.getRange(2, HEAD.length, sh.getMaxRows() - 1, 1).setNumberFormat('@');
+  }
   return sh;
 }
 
@@ -103,6 +108,7 @@ function listTrades() {
     const o = {};
     HEAD.forEach((h, i) => { o[h] = r[i]; });
     o.shots = o.shots ? o.shots.split(',').filter(Boolean) : [];
+    o.shotsAfter = o.shotsAfter ? o.shotsAfter.split(',').filter(Boolean) : [];
     return o;
   }).filter(o => o.id);
 }
@@ -132,13 +138,14 @@ function saveTrade(who, t) {
     } else {
       id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
-    const shots = (Array.isArray(t.shots) ? t.shots : []).map(s => String(s).replace(/[^A-Za-z0-9_-]/g, '')).filter(Boolean).join(',');
+    const ids2 = list => (Array.isArray(list) ? list : []).map(s => String(s).replace(/[^A-Za-z0-9_-]/g, '')).filter(Boolean).join(',');
+    const shots = ids2(t.shots), shotsAfter = ids2(t.shotsAfter);
     const pair = String(t.pair || '').trim().toUpperCase().slice(0, 20);
     if (!pair) return { ok: false, error: 'invalid', message: 'Enter the trade pair.' };
     const values = [id, who, String(t.date || '').slice(0, 10), pair, t.dir === 'Sell' ? 'Sell' : 'Buy',
       cleanNum(t.entry), cleanNum(t.sl), cleanNum(t.tp), cleanNum(t.lot),
       ['Open', 'Win', 'Loss', 'Breakeven'].indexOf(t.result) >= 0 ? t.result : 'Open',
-      cleanNum(t.pnl), String(t.reason || '').slice(0, 5000), shots, created, String(Date.now())];
+      cleanNum(t.pnl), String(t.reason || '').slice(0, 5000), shots, created, String(Date.now()), shotsAfter];
     if (rowNo < 0) {
       rowNo = sh.getLastRow() + 1;
       sh.getRange(rowNo, 1, 1, HEAD.length).setNumberFormat('@');
