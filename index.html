@@ -247,7 +247,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
         <button type="button" class="ftog" id="ftog" aria-expanded="false"><span>+</span> Add a new trade</button>
         <h3 id="formTitle">New trade</h3>
         <div class="row">
-          <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
+          <div><label for="fDate_btn">Date</label><input id="fDate" type="hidden" class="dp" data-max="today" data-ph="Select date"></div>
           <div><label for="fPair">Trade pair</label>
             <div class="combo" id="pairCombo">
               <input id="fPair" placeholder="Search pair" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="pairMenu" aria-autocomplete="list">
@@ -300,7 +300,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.5}
           <select id="qPair"><option value="">All pairs</option></select>
           <select id="qRes"><option value="">All results</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select>
           <select id="qRange" aria-label="Date range"><option value="all">All dates</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="30">Last 30 days</option><option value="lastmonth">Last month</option><option value="custom">Custom range</option></select>
-          <div class="drange" id="dRange" hidden><label for="qFrom">From</label><input id="qFrom" type="date"><label for="qTo">To</label><input id="qTo" type="date"></div>
+          <div class="drange" id="dRange" hidden><label for="qFrom_btn">From</label><input id="qFrom" type="hidden" class="dp" data-clear="1" data-ph="Start date"><label for="qTo_btn">To</label><input id="qTo" type="hidden" class="dp" data-clear="1" data-ph="End date"></div>
         </div>
         <div class="list" id="list"><div class="sk"><i></i><div><b></b><b></b><b></b></div></div><div class="sk"><i></i><div><b></b><b></b><b></b></div></div></div>
       </section>
@@ -412,6 +412,44 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer
 select:hover{border-color:#3a3b44}
 select option{background:#15161b;color:var(--ink)}
 @media(max-width:720px){.cmenu{width:100%;max-height:300px}}
+
+.dpw{position:relative}
+.dpb{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px 0 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px;font-size:15px;font-weight:500;color:var(--ink);text-align:left;white-space:nowrap;transition:border-color .2s}
+.dpb:hover{border-color:#3a3b44}
+.dpb .dpv{overflow:hidden;text-overflow:ellipsis}
+.dpb.ph .dpv{color:var(--grey);font-weight:400}
+.dpb svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--grey);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dpw.open .dpb{border-color:var(--gold)}.dpw.open .dpb svg{stroke:var(--gold)}
+.dpp{position:absolute;top:calc(100% + 6px);left:0;z-index:16;width:300px;max-width:calc(100vw - 32px);background:#15161b;border:1px solid #2c2d35;border-radius:16px;box-shadow:0 24px 50px -16px rgba(0,0,0,.85);padding:14px;animation:mfade .16s ease-out}
+.dph{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.dpt{display:flex;align-items:center;gap:4px;border:0;background:none;font-weight:700;font-size:15px;padding:6px 10px;border-radius:9px;color:var(--ink)}
+.dpt:hover{background:rgba(255,255,255,.05)}
+.dpt svg{width:15px;height:15px;fill:none;stroke:var(--grey);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dpn{width:34px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.04);color:var(--ink);display:grid;place-items:center;padding:0}
+.dpn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dpn:hover:not(:disabled){background:rgba(201,165,76,.15);color:var(--gold)}
+.dpn:disabled{opacity:.3;cursor:default}
+.dpg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dpwk{font-size:11px;color:var(--grey);text-align:center;padding:4px 0 6px;font-weight:600}
+.dpd{aspect-ratio:1;border:0;background:none;border-radius:10px;font-size:14px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;padding:0;transition:background .12s}
+.dpd:hover:not(:disabled){background:rgba(255,255,255,.07)}
+.dpd.out{color:#55575f}
+.dpd.today{box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold2)}
+.dpd.sel{background:var(--gold);color:#1c1606;font-weight:700;box-shadow:none}
+.dpd.sel:hover{background:var(--gold2)}
+.dpd:disabled{color:#34353c;cursor:not-allowed}
+.dpd:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px}
+.dpf{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dpf button{flex:1;min-height:36px;border:1px solid var(--line);background:none;border-radius:99px;font-size:13px;font-weight:600;color:var(--ink)}
+.dpf button:hover{border-color:var(--gold);color:var(--gold)}
+.dpm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dpm button{min-height:48px;border:0;border-radius:11px;background:rgba(255,255,255,.035);font-size:14px;font-weight:500;color:var(--ink)}
+.dpm button:hover:not(:disabled){background:rgba(201,165,76,.15)}
+.dpm button.cur{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.dpm button.sel{background:var(--gold);color:#1c1606;font-weight:700}
+.dpm button:disabled{opacity:.3;cursor:default}
+.drange .dpw{flex:1 1 150px}
+@media(max-width:720px){.dpp{width:min(320px,calc(100vw - 32px))}}
 </style>
 <div class="overlay" id="busy" hidden>
   <div class="bx" role="status" aria-live="polite">
@@ -701,6 +739,75 @@ $("#qRange").addEventListener("change",()=>{$("#dRange").hidden=$("#qRange").val
 $("#qFrom").addEventListener("change",render);$("#qTo").addEventListener("change",render);
 $("#qSearch").addEventListener("input",render);$("#qPair").addEventListener("change",render);$("#qRes").addEventListener("change",render);
 
+/* ---------- date picker ---------- */
+const DP={};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function dpSync(){for(const k in DP)DP[k].sync()}
+function dpInit(inp){
+  const wrap=document.createElement("div");wrap.className="dpw";
+  inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  const btn=document.createElement("button");btn.type="button";btn.className="dpb";btn.id=inp.id+"_btn";btn.setAttribute("aria-haspopup","dialog");
+  btn.innerHTML='<span class="dpv"></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  const pop=document.createElement("div");pop.className="dpp";pop.hidden=true;pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Choose a date");
+  wrap.append(btn,pop);
+  let vy,vm,mode="days",focusV="";
+  const maxV=()=>inp.dataset.max==="today"?today():"";
+  const parse=v=>{const[y,m,d]=v.split("-").map(Number);return new Date(y,m-1,d)};
+  function sync(){const v=inp.value;btn.querySelector(".dpv").textContent=v?parse(v).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(inp.dataset.ph||"Select date");btn.classList.toggle("ph",!v)}
+  function set(v){inp.value=v;sync();inp.dispatchEvent(new Event("change",{bubbles:true}))}
+  function draw(){
+    const mx=maxV(),tv=today();
+    if(mode==="months"){
+      const curY=new Date().getFullYear(),sel=inp.value?parse(inp.value):null;
+      pop.innerHTML=`<div class="dph"><button type="button" class="dpn" data-y="-1" aria-label="Previous year"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="dpt" data-mode="days">${vy}</button><button type="button" class="dpn" data-y="1" aria-label="Next year" ${mx&&vy>=curY?"disabled":""}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div class="dpm">${MONTHS.map((n,i)=>{const dis=mx&&ymd(new Date(vy,i,1))>mx;return`<button type="button" data-m="${i}" class="${sel&&sel.getFullYear()===vy&&sel.getMonth()===i?"sel":""} ${vy===new Date().getFullYear()&&i===new Date().getMonth()?"cur":""}" ${dis?"disabled":""}>${n.slice(0,3)}</button>`}).join("")}</div>`;
+      return;
+    }
+    const first=new Date(vy,vm,1),off=(first.getDay()+6)%7,start=new Date(vy,vm,1-off);
+    let cells="";
+    for(let i=0;i<42;i++){const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),v=ymd(d),dis=mx&&v>mx;
+      cells+=`<button type="button" class="dpd${d.getMonth()!==vm?" out":""}${v===tv?" today":""}${v===inp.value?" sel":""}" data-v="${v}" tabindex="${v===focusV?0:-1}" ${dis?"disabled":""} aria-label="${d.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}">${d.getDate()}</button>`}
+    const nextDis=mx&&ymd(new Date(vy,vm+1,1))>mx;
+    const foot=inp.dataset.clear?`<button type="button" data-q="today">Today</button><button type="button" data-q="clear">Clear</button>`:`<button type="button" data-q="today">Today</button><button type="button" data-q="yesterday">Yesterday</button>`;
+    pop.innerHTML=`<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="dpt" data-mode="months">${MONTHS[vm]} ${vy}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="dpn" data-n="1" aria-label="Next month" ${nextDis?"disabled":""}><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="dpg">${["Mo","Tu","We","Th","Fr","Sa","Su"].map(w=>`<span class="dpwk">${w}</span>`).join("")}${cells}</div><div class="dpf">${foot}</div>`;
+  }
+  function focusDay(){const b=pop.querySelector(`.dpd[data-v="${focusV}"]`)||pop.querySelector(".dpd.sel")||pop.querySelector(".dpd.today");if(b)b.focus()}
+  function open(){
+    document.querySelectorAll(".dpw.open").forEach(w=>{if(w!==wrap)w.querySelector(".dpb").click()});
+    const base=inp.value?parse(inp.value):new Date();vy=base.getFullYear();vm=base.getMonth();focusV=inp.value||today();mode="days";
+    draw();pop.hidden=false;wrap.classList.add("open");btn.setAttribute("aria-expanded","true");
+    pop.style.left="";pop.style.right="";const r=wrap.getBoundingClientRect();if(r.left+310>innerWidth){pop.style.left="auto";pop.style.right="0"}
+    setTimeout(focusDay,30);
+  }
+  function close(f){pop.hidden=true;wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");if(f)btn.focus()}
+  btn.addEventListener("click",()=>pop.hidden?open():close());
+  pop.addEventListener("click",e=>{
+    const t=e.target.closest("button");if(!t||t.disabled)return;
+    if(t.dataset.n){vm+=+t.dataset.n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}draw()}
+    else if(t.dataset.y){vy+=+t.dataset.y;draw()}
+    else if(t.dataset.mode){mode=t.dataset.mode;draw()}
+    else if(t.dataset.m!=null){vm=+t.dataset.m;mode="days";draw()}
+    else if(t.dataset.v){set(t.dataset.v);close(true)}
+    else if(t.dataset.q==="today"){set(today());close(true)}
+    else if(t.dataset.q==="yesterday"){const d=new Date();d.setDate(d.getDate()-1);set(ymd(d));close(true)}
+    else if(t.dataset.q==="clear"){set("");close(true)}
+  });
+  pop.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){e.preventDefault();close(true);return}
+    const a=document.activeElement;if(!a||!a.classList.contains("dpd"))return;
+    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+    if(step||e.key==="PageUp"||e.key==="PageDown"){
+      e.preventDefault();const d=parse(a.dataset.v);
+      if(step)d.setDate(d.getDate()+step);else d.setMonth(d.getMonth()+(e.key==="PageUp"?-1:1));
+      const mx=maxV();let v=ymd(d);if(mx&&v>mx)v=mx;focusV=v;const nd=parse(v);vy=nd.getFullYear();vm=nd.getMonth();draw();focusDay();
+    }
+  });
+  document.addEventListener("click",e=>{if(!pop.hidden&&!wrap.contains(e.target))close()});
+  DP[inp.id]={sync};sync();
+}
+document.querySelectorAll("input.dp").forEach(dpInit);
+
 /* ---------- pair dropdown ---------- */
 {
   const inp=$("#fPair"),menu=$("#pairMenu"),box=$("#pairCombo");let items=[],act=-1;
@@ -775,7 +882,7 @@ document.addEventListener("paste",e=>{
 
 function resetForm(){
   editId=null;for(const z of ["before","after"]){Z[z].pending.forEach(p=>URL.revokeObjectURL(p.url));Z[z].keep=[];Z[z].pending=[]}setZone("before");
-  $("#tradeForm").reset();$("#fDate").value=today();setDir("Buy");updRR();drawThumbs();
+  $("#tradeForm").reset();$("#fDate").value=today();dpSync();setDir("Buy");updRR();drawThumbs();
   $("#formTitle").textContent="New trade";$("#saveBtn").textContent="Save trade";$("#cancelEdit").hidden=true;fmsg("");
 }
 $("#cancelEdit").addEventListener("click",()=>{resetForm();$("#tradeForm").classList.remove("fopen");$("#ftog").setAttribute("aria-expanded","false")});
@@ -784,7 +891,7 @@ $("#ftog").addEventListener("click",()=>{const f=$("#tradeForm");f.classList.add
 function startEdit(id){
   const t=trades.find(x=>x.id===id);if(!t||t.trader!==me)return;
   resetForm();editId=id;
-  $("#fDate").value=t.date||today();$("#fPair").value=t.pair||"";setDir(t.dir||"Buy");
+  $("#fDate").value=t.date||today();dpSync();$("#fPair").value=t.pair||"";setDir(t.dir||"Buy");
   $("#fEntry").value=t.entry??"";$("#fSl").value=t.sl??"";$("#fTp").value=t.tp??"";$("#fLot").value=t.lot??"";
   $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl??"";$("#fReason").value=t.reason||"";
   Z.before.keep=[...(t.shots||[])];Z.after.keep=[...(t.shotsAfter||[])];drawThumbs();updRR();
