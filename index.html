@@ -494,7 +494,7 @@ async function loadTrades(){
 }
 function subscribe(){loadTrades();clearInterval(poll);poll=setInterval(()=>{if(!document.hidden)loadTrades()},60000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)loadTrades()});
-const imgUrl=(id,w)=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||800);
+const imgUrl=(id,w)=>String(id).startsWith("smp_")?"samples/"+encodeURIComponent(String(id).slice(4))+".jpg":"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w"+(w||800);
 
 function renderTabs(){
   /* Each trader sees only their own journal */
