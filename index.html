@@ -1097,7 +1097,7 @@ function renderFirms(){
   const all=firms.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const fee=all.reduce((s,f)=>s+(Number(f.fee)||0),0),pay=all.reduce((s,f)=>s+(Number(f.payout)||0),0),net=pay-fee;
   const funded=all.filter(f=>f.status==="Funded").length,failed=all.filter(f=>f.status==="Failed").length,active=all.filter(f=>f.status==="In challenge"||f.status==="Passed").length;
-  const cells=[[all.length,"Accounts bought"],[usd(fee),"Total fees paid"],[usd(pay),"Payouts received"],[funded,"Funded"],[failed,"Failed"],[net===0?"$0.00":money(net),"Net profit / loss",net>0?"pos":net<0?"neg":"",`<em class="pl"><span>${active} in progress</span><span class="pos">Paid out ${usd(pay)}</span><span class="neg">Fees ${usd(fee)}</span></em>`]];
+  const cells=[[all.length,"Accounts bought"],[usd(fee),"Total fees paid"],[usd(pay),"Payouts received"],[funded,"Funded"],[failed,"Failed"],[net===0?"$0.00":money(net),"Net profit / loss",net>0?"pos":net<0?"neg":"",`<em class="pl"><span>${active} account${active===1?"":"s"} in progress</span></em>`]];
   $("#fStats").innerHTML=cells.map(([v,k,c,x])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span>${x||""}</div>`).join("");
   const q=$("#pfSearch").value.trim().toLowerCase(),st=$("#pfFilter").value;
   const list=all.filter(f=>(!st||f.status===st)&&(!q||((f.firm||"")+" "+(f.notes||"")).toLowerCase().includes(q)));
