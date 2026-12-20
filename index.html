@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Journal</title>
+<meta name="claude:search" content="A private trading journal for two traders, founded by Suraj and Somnath. Each trader signs in with their own ID and password, checked against a Google Sheet, logs trades with the pair, direction, entry, stop loss, take profit, result and reason, and attaches chart screenshots. A new profit affirmation appears each time the page is opened. Midnight black and soft gold design with an elegant display serif, like a private bank or luxury brand. Also known as a trade log or trading diary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0d10;--panel:#121318;--panel2:#17181e;--line:#24252c;--ink:#f3efe6;--grey:#8f8a7c;--gold:#c9a54c;--gold2:#e2c477;--win:#43c98b;--loss:#ef6b74;--serif:"DM Serif Display",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+[hidden]{display:none!important}
+.logo{font-family:var(--serif);font-size:24px;font-weight:400;letter-spacing:.02em}.logo span{color:var(--gold)}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);background:transparent;font-weight:500;border-radius:10px;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--gold)}
+.btn.red{background:var(--gold);border-color:var(--gold);color:#1c1606;font-weight:700}
+.btn.red:hover{background:var(--gold2)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.qnext{min-height:36px;padding:0 14px;border:1px solid rgba(201,165,76,.5);background:transparent;color:var(--gold);border-radius:99px;font-size:13px;font-weight:500}
+.qnext:hover{background:rgba(201,165,76,.1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:100vh}
+.lgl{position:relative;overflow:hidden;padding:40px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.rings{position:absolute;right:-220px;top:-180px;width:640px;height:640px;pointer-events:none}
+.lgl>:not(.rings){position:relative}
+.aff .rule{width:40px;height:1px;background:var(--gold);margin-bottom:18px}
+.aff .k{font-size:13px;color:var(--gold);letter-spacing:.04em}
+.aff blockquote{margin:12px 0 22px;font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(30px,4.2vw,54px);line-height:1.12;max-width:16ch}
+.aff .meta{display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--grey);font-size:14px}
+.found{color:var(--grey);font-size:14px}.found b{color:var(--ink);font-weight:500}
+.lgr{background:var(--panel);border-left:1px solid var(--line);display:grid;place-items:center;padding:40px 32px}
+#loginForm{width:min(400px,100%)}
+#loginForm h3{font-size:36px}
+#loginForm .sub{color:var(--grey);margin:6px 0 24px;font-size:15px}
+.ids{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.ids button{text-align:left;padding:12px 14px;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:64px;transition:border-color .2s}
+.ids button b{display:block;font-family:var(--serif);font-size:21px;font-weight:400;line-height:1.1}
+.ids button span{font-size:12px;color:var(--grey)}
+.ids button.on,.ids button:hover{border-color:var(--gold)}
+label{display:block;font-size:13px;font-weight:500;color:var(--grey);margin:16px 0 6px}
+input,select,textarea{width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--line);background:var(--bg);font-size:16px;border-radius:10px;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:none}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+.msg{min-height:22px;margin:12px 0 0;font-size:14px;color:var(--loss)}
+.msg.ok{color:var(--win)}
+.hint{font-size:13px;color:var(--grey);margin:14px 0 0}
+@media(max-width:860px){#login{grid-template-columns:minmax(0,1fr);min-height:0}.lgl{padding:32px 24px;gap:28px}.lgr{border-left:0;border-top:1px solid var(--line);padding:32px 24px}.rings{width:420px;height:420px;right:-200px;top:-160px}}
+</style>
+<section id="login">
+  <div class="lgl">
+    <svg class="rings" viewBox="0 0 640 640" aria-hidden="true"><g fill="none" stroke="#c9a54c"><circle cx="320" cy="320" r="300" stroke-opacity=".22"/><circle cx="320" cy="320" r="230" stroke-opacity=".16"/><circle cx="320" cy="320" r="160" stroke-opacity=".11"/><circle cx="320" cy="320" r="90" stroke-opacity=".07"/></g></svg>
+    <div class="logo">Trade <span>Journal</span></div>
+    <div class="aff">
+      <div class="rule"></div>
+      <div class="k">Today's affirmation</div>
+      <blockquote class="qtext"></blockquote>
+      <div class="meta"><span class="qdate"></span><button type="button" class="qnext">Show another</button></div>
+    </div>
+    <div class="found">Founded by <b>Suraj</b> &amp; <b>Somnath</b></div>
+  </div>
+  <div class="lgr">
+    <form id="loginForm" autocomplete="off">
+      <h3 id="loginTitle">Welcome back</h3>
+      <p class="sub">Sign in to your private journal.</p>
+      <div class="ids" id="idPick">
+        <button type="button" data-id="somnath"><b>Somnath</b><span>ID: somnath</span></button>
+        <button type="button" data-id="suraj"><b>Suraj</b><span>ID: suraj</span></button>
+      </div>
+      <label for="lid">Trader ID</label>
+      <input id="lid" name="username" autocomplete="username" placeholder="somnath or suraj">
+      <label for="lpw">Password</label>
+      <input id="lpw" type="password" autocomplete="current-password">
+      <div id="confirmRow" hidden>
+        <label for="lpw2">Confirm new password</label>
+        <input id="lpw2" type="password" autocomplete="new-password">
+      </div>
+      <p class="msg" id="lmsg" role="status"></p>
+      <button class="btn red" id="lbtn" style="width:100%;margin-top:6px">Sign in</button>
+      <p class="hint">Logins are checked live against the Trade Journal Logins Google Sheet. Google Sheets must be connected in your Claude account.</p>
+    </form>
+  </div>
+</section>
+
+<style>
+#top{border-bottom:1px solid var(--line);background:var(--bg)}
+#top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:70px}
+#top .logo{flex:1}
+.who{color:var(--grey);font-size:14px}.who b{color:var(--ink);font-weight:500}
+#band{background:var(--panel);border-bottom:1px solid var(--line)}
+#band .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding-block:18px}
+#band .k{font-size:12px;color:var(--gold);letter-spacing:.04em}
+#band .qtext{flex:1 1 320px;font-family:var(--serif);font-style:italic;font-size:clamp(20px,2.4vw,26px);line-height:1.2}
+</style>
+<header id="top" hidden>
+  <div class="wrap">
+    <div class="logo">Trade <span>Journal</span></div>
+    <span class="who">Signed in as <b id="who"></b></span>
+    <a class="btn sm" id="pwBtn" href="https://docs.google.com/spreadsheets/d/1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg/edit" target="_blank" rel="noopener">Login sheet</a>
+    <button class="btn sm" id="logout">Log out</button>
+  </div>
+</header>
+<section id="band" hidden aria-label="Today's affirmation">
+  <div class="wrap"><span class="k">Today's affirmation</span><span class="qtext"></span><button type="button" class="qnext">Show another</button></div>
+</section>
+
+<style>
+#app{padding-block:32px 64px}
+.hello{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-bottom:22px}
+.hello h2{font-size:clamp(34px,4.4vw,48px)}.hello h2 span{color:var(--gold);font-style:italic}
+.hello p{margin:0;color:var(--grey)}
+.bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tab{min-height:44px;padding:0 16px;border:0;border-bottom:2px solid transparent;background:none;font-weight:500;color:var(--grey);margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:30px}
+.stats div{padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.stats b{display:block;font-family:var(--serif);font-size:clamp(30px,3.4vw,40px);font-weight:400;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.stats span{font-size:13px;color:var(--grey)}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.grid{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:28px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.box h3{font-size:30px;margin-bottom:4px}
+#tradeForm{position:sticky;top:16px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:46px;border:0;background:var(--bg);font-weight:500;color:var(--grey)}
+.seg button.on.buy{background:rgba(67,201,139,.14);color:var(--win)}
+.seg button.on.sell{background:rgba(239,107,116,.14);color:var(--loss)}
+.drop{border:1px dashed #3a3b44;padding:16px;text-align:center;font-size:14px;color:var(--grey);background:var(--bg);border-radius:10px}
+.drop.over{border-color:var(--gold)}
+.drop label{display:inline;margin:0;color:var(--gold);text-decoration:underline;cursor:pointer;font-size:14px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs div{position:relative;width:84px;height:60px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block;border-radius:8px}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--gold);color:#1c1606;font-weight:700;line-height:1}
+.facts{font-size:14px;color:var(--grey);margin-top:10px}.facts b{color:var(--ink)}
+.fbtns{display:flex;gap:10px;margin-top:18px}.fbtns .btn{flex:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filters>*{flex:1 1 150px;width:auto}
+.list{display:grid;gap:16px}
+.card{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.shot{position:relative;background:var(--panel2);min-height:160px;border:0;padding:0;display:block;width:100%}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+.shot em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--grey)}
+.shot i{position:absolute;right:8px;bottom:8px;background:rgba(12,13,16,.85);color:var(--ink);font-style:normal;font-size:12px;padding:3px 9px;border-radius:99px}
+.cb{padding:18px 20px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top .pair{font-family:var(--serif);font-size:26px;font-weight:400;margin-right:4px;line-height:1}
+.tag{font-size:12px;font-weight:500;padding:3px 10px;border:1px solid var(--line);border-radius:99px;color:var(--grey)}
+.tag.Buy,.tag.Win{color:var(--win);border-color:rgba(67,201,139,.45)}
+.tag.Sell,.tag.Loss{color:var(--loss);border-color:rgba(239,107,116,.45)}
+.top .pnl{margin-left:auto;font-family:var(--serif);font-size:24px;font-weight:400}
+.date{font-size:13px;color:var(--grey);margin-top:4px}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:14px 0 0;padding:12px 0;border-block:1px solid var(--line)}
+.lv div{margin:0}.lv dt{font-size:12px;color:var(--grey)}.lv dd{margin:0;font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reason{margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9d4c7}
+.acts{display:flex;gap:8px;margin-top:14px}
+.empty{padding:44px 20px;text-align:center;color:var(--grey);border:1px dashed var(--line);border-radius:16px}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}#tradeForm{position:static}}
+@media(max-width:620px){.card{grid-template-columns:minmax(0,1fr)}.shot{min-height:190px}}
+</style>
+<main id="app" hidden>
+  <div class="wrap">
+    <div class="hello"><h2>Welcome back, <span id="helloName"></span></h2><p id="helloLine"></p></div>
+    <div class="bar" id="tabs" role="tablist"></div>
+    <div class="stats" id="stats"></div>
+    <div class="grid">
+
+      <form class="box" id="tradeForm" autocomplete="off">
+        <h3 id="formTitle">New trade</h3>
+        <div class="row">
+          <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
+          <div><label for="fPair">Trade pair</label><input id="fPair" list="pairs" placeholder="XAUUSD"></div>
+        </div>
+        <datalist id="pairs"></datalist>
+        <label>Direction</label>
+        <div class="seg" id="fDir">
+          <button type="button" class="buy on" data-v="Buy">Buy</button>
+          <button type="button" class="sell" data-v="Sell">Sell</button>
+        </div>
+        <div class="row3">
+          <div><label for="fEntry">Entry</label><input id="fEntry" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="fSl">Stop loss</label><input id="fSl" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="fTp">Take profit</label><input id="fTp" type="number" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="facts"><span>Risk : reward <b id="rr">-</b></span></div>
+        <div class="row3">
+          <div><label for="fLot">Lot size</label><input id="fLot" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="fRes">Result</label>
+            <select id="fRes"><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
+          <div><label for="fPnl">P&amp;L ($)</label><input id="fPnl" type="number" step="any" inputmode="decimal" placeholder="-50 or 120"></div>
+        </div>
+        <label for="fReason">Description / reason</label>
+        <textarea id="fReason" placeholder="Why did you take this trade? Setup, confirmation, what happened, what you learned."></textarea>
+        <label>Screenshots</label>
+        <div class="drop" id="drop">
+          <span id="dropTxt">Drop chart images here, paste with Ctrl+V, or <label for="fFiles">choose files</label></span>
+          <input id="fFiles" type="file" accept="image/*" multiple hidden>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <p class="msg" id="fmsg" role="status"></p>
+        <div class="fbtns">
+          <button type="button" class="btn" id="cancelEdit" hidden>Cancel</button>
+          <button class="btn red" id="saveBtn">Save trade</button>
+        </div>
+      </form>
+
+      <section aria-label="Trades">
+        <div class="filters">
+          <input id="qSearch" type="search" placeholder="Search pair or reason">
+          <select id="qPair"><option value="">All pairs</option></select>
+          <select id="qRes"><option value="">All results</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select>
+        </div>
+        <div class="list" id="list"><p class="empty">Loading trades…</p></div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<style>
+#foot{border-top:1px solid var(--line)}
+#foot .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-block:28px}
+#foot .found b{color:var(--gold)}
+.ov{position:fixed;inset:0;background:rgba(6,6,8,.92);display:grid;grid-template-rows:auto minmax(0,1fr) auto;z-index:20;color:#fff}
+.ov .ovtop{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;gap:12px}
+.ov img{max-width:100%;max-height:100%;object-fit:contain;margin:auto;display:block;border-radius:8px}
+.ov .stage{display:grid;place-items:center;padding:0 12px;min-height:0}
+.ov .ovnav{display:flex;justify-content:center;gap:12px;padding:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;z-index:20;padding:16px}
+.modal .box{width:min(400px,100%)}
+</style>
+<footer id="foot" hidden>
+  <div class="wrap">
+    <div class="logo">Trade <span>Journal</span></div>
+    <div class="found">Founded by <b>Suraj</b> &amp; <b>Somnath</b></div>
+  </div>
+</footer>
+
+<div class="ov" id="viewer" hidden role="dialog" aria-label="Screenshot">
+  <div class="ovtop"><span id="vCap"></span><button class="btn sm" id="vClose">Close</button></div>
+  <div class="stage"><img id="vImg" alt="Trade screenshot"></div>
+  <div class="ovnav"><button class="btn sm" id="vPrev">Previous</button><button class="btn sm" id="vNext">Next</button></div>
+</div>
+<div class="modal" id="pwModal" hidden>
+  <form class="box" id="pwForm" autocomplete="off">
+    <h3>Change password</h3>
+    <label for="pOld">Current password</label><input id="pOld" type="password" autocomplete="current-password">
+    <label for="pNew">New password</label><input id="pNew" type="password" autocomplete="new-password">
+    <p class="msg" id="pmsg" role="status"></p>
+    <div class="fbtns"><button type="button" class="btn" id="pCancel">Cancel</button><button class="btn red">Save</button></div>
+  </form>
+</div>
+
+<script>
+{
+const QUOTES=[
+"I am a calm, disciplined and consistently profitable trader.",
+"Profit flows to me because I follow my plan on every trade.",
+"I attract high-quality setups and I have the patience to wait for them.",
+"Every loss is small and controlled. Every win is allowed to grow.",
+"I trust my analysis and I respect my stop loss.",
+"My funded accounts grow steadily, month after month.",
+"I receive my payouts with gratitude and I protect my capital with care.",
+"Money comes to me easily when I trade with discipline.",
+"I am focused, clear and in control of my emotions today.",
+"I only take trades that match my rules. The right trades find me.",
+"I let go of fear and greed. I trade from confidence.",
+"Abundance is my natural state. The market has enough for everyone.",
+"I pass my challenges with consistency, not with luck.",
+"Each trade I journal makes me a better trader.",
+"My risk is always planned, so my mind is always free.",
+"I am grateful for today's opportunities, whether I trade or wait.",
+"I see the market clearly and act without hesitation.",
+"My account balance reflects my discipline, and it keeps rising.",
+"I deserve success, and I am building it one trade at a time.",
+"I stay patient at the entry and confident at the exit.",
+"Profits are the reward for my preparation, and I prepare every day.",
+"I release the last trade. Today is a fresh, profitable start.",
+"I am becoming the trader who earns consistent payouts.",
+"I am proud of my progress and excited for my growth.",
+"My mind is calm, my plan is clear and my results are improving.",
+"I follow my rules even when no one is watching.",
+"Wealth grows in my life because I respect risk.",
+"I take profit with confidence and without regret.",
+"I welcome winning trades and learn calmly from losing ones.",
+"I am aligned with my goals, and my trading moves me closer every day.",
+"Opportunities appear for me when I stay patient.",
+"I protect my drawdown limit, and my account stays strong.",
+"My trading brings freedom and prosperity to my life and my family.",
+"I am thankful for every payout, big or small.",
+"I trade with intention, not emotion.",
+"Good habits create my profits. I repeat them today.",
+"I am worthy of large, steady and lasting profits.",
+"I enter with a reason, exit with a plan and grow with every trade.",
+"Success in trading is already on its way to me.",
+"Today I choose discipline, and discipline chooses profit."
+];
+const PAIRS=["XAUUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","EURJPY","AUDUSD","NZDUSD","USDCAD","USDCHF","XAGUSD","USOIL","BTCUSD","ETHUSD","NAS100","US30","SPX500","GER40","NIFTY","BANKNIFTY"];
+const TRADERS={somnath:"Somnath Trader",suraj:"Suraj Trader"};
+const SHEET_ID="1XlVCkBs8C4rno52rr9qPcjBLAIXdxmWnx0Dsqadf_Bg",SHEET_RANGE="Logins!A2:D",SHEET_SERVER="Google Sheets";
+const SHEET_URL="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const fmtDate=s=>{if(!s)return"";const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
+const money=v=>(v<0?"-":v>0?"+":"")+"$"+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const rrOf=(e,sl,tp)=>(e==null||sl==null||tp==null||e===sl)?null:Math.abs(tp-e)/Math.abs(e-sl);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+/* Affirmation: a new one on every page load, never the same twice in a row */
+function showQuote(){
+  const last=+store.get("tj_q");let i;
+  do{i=Math.floor(Math.random()*QUOTES.length)}while(QUOTES.length>1&&i===last);
+  store.set("tj_q",String(i));
+  const d=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.querySelectorAll(".qtext").forEach(e=>e.textContent=QUOTES[i]);
+  document.querySelectorAll(".qdate").forEach(e=>e.textContent=d);
+}
+showQuote();
+document.querySelectorAll(".qnext").forEach(b=>b.addEventListener("click",showQuote));
+
+$("#pairs").innerHTML=PAIRS.map(p=>`<option value="${p}">`).join("");
+
+let db=null,assets=null,me=null,viewing=null,trades=[],unsub=null,loaded=false;
+let editId=null,keep=[],pending=[],dir="Buy",firstTime=false;
+
+async function hash(id,pw){
+  const data=new TextEncoder().encode("tj|"+id+"|"+pw);
+  try{const b=await crypto.subtle.digest("SHA-256",data);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+  catch(e){let h=5381;for(const c of data)h=((h<<5)+h+c)>>>0;return"f"+h.toString(16)}
+}
+
+/* ---------- login ---------- */
+const lmsg=(t,ok)=>{const m=$("#lmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
+function setFirst(on){firstTime=on;$("#confirmRow").hidden=!on;$("#lbtn").textContent="Sign in"}
+document.querySelectorAll("#idPick button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#idPick button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#lid").value=b.dataset.id;setFirst(false);lmsg("");$("#lpw").focus();
+}));
+$("#lid").addEventListener("input",()=>{setFirst(false);document.querySelectorAll("#idPick button").forEach(x=>x.classList.toggle("on",x.dataset.id===$("#lid").value.trim().toLowerCase()))});
+
+/* Logins come live from the "Trade Journal Logins" Google Sheet, read with the viewer's Google Sheets connector */
+let mcp=null;
+function unwrap(p){
+  if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){return p}}
+  if(p&&!p.values&&Array.isArray(p.content)){const t=p.content.find(c=>c&&c.type==="text");if(t)return unwrap(t.text)}
+  if(p&&!p.values&&p.content&&typeof p.content==="object")return unwrap(p.content);
+  return p;
+}
+async function fetchLogins(){
+  if(!mcp){const e=new Error("Google Sheets isn't available on this page for your account.");e.code="no_mcp";throw e}
+  const input={spreadsheetId:SHEET_ID,range:SHEET_RANGE};
+  let p;
+  if(typeof mcp.callTool==="function"){const r=await mcp.callTool(SHEET_SERVER,"get_values",input);p=r&&("payload" in r?r.payload:r);if(p==null&&r&&r.content)p=r}
+  else{const sv=await mcp.server(SHEET_SERVER);p=await sv.get_values(input)}
+  p=unwrap(p);
+  return ((p&&p.values)||[]).map(r=>({id:String(r[0]??"").trim().toLowerCase(),name:String(r[1]??"").trim(),pw:String(r[2]??""),active:String(r[3]??"Yes").trim().toLowerCase()!=="no"})).filter(r=>r.id);
+}
+function sheetError(err){
+  const c=err&&err.code||"";
+  if(c==="no_mcp")return "Can't reach the login sheet. Open this page from its claude.ai link and allow Google Sheets when asked.";
+  if(/not_connected|server_not/.test(c))return "Connect Google Sheets in your Claude settings (Connectors), then try again.";
+  if(/denied|consent|authz|permission/i.test(c+" "+(err&&err.message)))return "Allow this page to use Google Sheets, and make sure your Google account can open the login sheet.";
+  return "Couldn't read the login sheet: "+(err&&err.message||err);
+}
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=$("#lid").value.trim().toLowerCase(),pw=$("#lpw").value;
+  if(!id)return lmsg("Enter your trader ID.");
+  if(!pw)return lmsg("Enter your password.");
+  if(!db)return lmsg("Still connecting to saved data. Make sure you are signed in to Claude, then try again.");
+  const btn=$("#lbtn");btn.disabled=true;lmsg("Checking the login sheet…",true);
+  try{
+    const rows=await fetchLogins();
+    rows.forEach(r=>{TRADERS[r.id]=r.name||TRADERS[r.id]||r.id});
+    const row=rows.find(r=>r.id===id);
+    if(!row)return lmsg("This ID isn't in the login sheet.");
+    if(!row.active)return lmsg("This ID is switched off in the login sheet.");
+    if(!row.pw)return lmsg("No password is set for this ID yet. Add it in column C of the login sheet.");
+    if(row.pw!==pw)return lmsg("Wrong password for this ID.");
+    store.set("tj_name",TRADERS[id]);
+    enter(id);
+  }catch(err){lmsg(sheetError(err))}
+  finally{btn.disabled=false}
+});
+
+function enter(id){
+  me=id;viewing=id;store.set("tj_me",id);
+  $("#lpw").value="";$("#lpw2").value="";setFirst(false);lmsg("");
+  $("#login").hidden=true;["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=false);
+  $("#who").textContent=TRADERS[id];
+  $("#helloName").textContent=TRADERS[id].replace(" Trader","");
+  resetForm();renderTabs();subscribe();render();
+}
+$("#logout").addEventListener("click",()=>{
+  me=null;viewing=null;store.set("tj_me",null);store.set("tj_name",null);
+  ["#app","#top","#band","#foot"].forEach(x=>$(x).hidden=true);$("#login").hidden=false;
+  resetForm();
+});
+
+/* ---------- change password ---------- */
+const pmsg=(t,ok)=>{const m=$("#pmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
+$("#pCancel").addEventListener("click",()=>{$("#pwModal").hidden=true;$("#pOld").value=$("#pNew").value=""});
+$("#pwForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!me||!db)return;
+  const o=$("#pOld").value,n=$("#pNew").value;
+  if(n.length<4)return pmsg("New password must be at least 4 characters.");
+  try{
+    const ref=db.doc("traders/"+me),snap=await ref.get();
+    if(!snap.exists||snap.data().pw!==await hash(me,o))return pmsg("Current password is wrong.");
+    await ref.set({...snap.data(),pw:await hash(me,n),changed:Date.now()});
+    pmsg("Password changed.",true);$("#pOld").value=$("#pNew").value="";
+    setTimeout(()=>{$("#pwModal").hidden=true},900);
+  }catch(err){pmsg("Could not change password: "+(err&&err.message||err))}
+});
+
+/* ---------- data ---------- */
+function subscribe(){
+  if(unsub||!db)return;
+  const t=setTimeout(()=>{if(!loaded)$("#list").innerHTML='<p class="empty">Trades are taking longer than usual to load.</p>'},10000);
+  unsub=db.collection("trades").onSnapshot(s=>{
+    loaded=true;clearTimeout(t);
+    trades=s.docs.map(d=>({id:d.id,...d.data()}));
+    render();
+  },err=>{clearTimeout(t);$("#list").innerHTML='<p class="empty">Could not load trades: '+esc(err&&err.message||err)+'</p>'});
+}
+
+function renderTabs(){
+  $("#tabs").innerHTML=Object.keys(TRADERS).map(id=>`<button class="tab${id===viewing?" on":""}" role="tab" aria-selected="${id===viewing}" data-id="${id}">${id===me?"My trades":esc(TRADERS[id])}</button>`).join("");
+  $("#tradeForm").hidden=viewing!==me;
+  document.querySelector(".grid").style.gridTemplateColumns=viewing!==me?"minmax(0,1fr)":"";
+}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;viewing=b.dataset.id;renderTabs();render()});
+
+function mine(){return trades.filter(t=>t.trader===viewing).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0))}
+
+function renderStats(list){
+  const w=list.filter(t=>t.result==="Win").length,l=list.filter(t=>t.result==="Loss").length;
+  const net=list.reduce((s,t)=>s+(Number(t.pnl)||0),0);
+  const rate=w+l?Math.round(w/(w+l)*100)+"%":"-";
+  const cells=[[list.length,"Trades"],[w,"Wins"],[l,"Losses"],[rate,"Win rate"],[money(net),"Net P&L",net>0?"pos":net<0?"neg":""]];
+  if(viewing===me)$("#helloLine").textContent=list.length?(net>0?"You're up "+money(net)+" overall. Keep following your plan.":net<0?"Every loss is a lesson. Stick to your rules and the profit will follow.":"Stay disciplined. Your next good setup is coming."):"Log your first trade and start building your record.";
+  $("#stats").innerHTML=cells.map(([v,k,c])=>`<div><b class="${c||""}">${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+}
+
+function render(){
+  if(!me)return;
+  const all=mine();
+  renderStats(all);
+  const pairs=[...new Set(all.map(t=>t.pair).filter(Boolean))].sort();
+  const qp=$("#qPair"),cur=qp.value;
+  qp.innerHTML='<option value="">All pairs</option>'+pairs.map(p=>`<option${p===cur?" selected":""}>${esc(p)}</option>`).join("");
+  const q=$("#qSearch").value.trim().toLowerCase(),fr=$("#qRes").value,fp=qp.value;
+  const list=all.filter(t=>(!fp||t.pair===fp)&&(!fr||t.result===fr)&&(!q||((t.pair||"")+" "+(t.reason||"")).toLowerCase().includes(q)));
+  if(!loaded){$("#list").innerHTML='<p class="empty">Loading trades…</p>';return}
+  if(!all.length){$("#list").innerHTML=`<p class="empty">${viewing===me?"No trades yet. Add your first trade with the form.":"No trades logged by "+esc(TRADERS[viewing])+" yet."}</p>`;return}
+  if(!list.length){$("#list").innerHTML='<p class="empty">No trades match these filters.</p>';return}
+  $("#list").innerHTML=list.map(card).join("");
+}
+
+function card(t){
+  const shots=t.shots||[],rr=rrOf(t.entry,t.sl,t.tp),own=t.trader===me;
+  const pnl=Number(t.pnl);
+  const f=v=>v==null||v===""?"-":esc(v);
+  return `<article class="card ${t.result==="Win"?"win":t.result==="Loss"?"loss":""}">
+    <button class="shot" data-view="${esc(t.id)}" ${shots.length?"":"disabled"} aria-label="Open screenshot">
+      ${shots.length?`<img src="/_blob/${encodeURIComponent(shots[0])}" alt="Chart for ${esc(t.pair)}" loading="lazy">`:"<em>No screenshot</em>"}
+      ${shots.length>1?`<i>+${shots.length-1}</i>`:""}
+    </button>
+    <div class="cb">
+      <div class="top"><b class="pair">${esc(t.pair||"-")}</b><span class="tag ${esc(t.dir)}">${esc(t.dir||"")}</span><span class="tag ${esc(t.result)}">${esc(t.result||"Open")}</span>
+        ${t.pnl!=null&&t.pnl!==""?`<span class="pnl ${pnl>0?"pos":pnl<0?"neg":""}">${money(pnl)}</span>`:""}</div>
+      <div class="date">${esc(fmtDate(t.date))}</div>
+      <dl class="lv"><div><dt>Entry</dt><dd>${f(t.entry)}</dd></div><div><dt>Stop loss</dt><dd>${f(t.sl)}</dd></div><div><dt>Take profit</dt><dd>${f(t.tp)}</dd></div><div><dt>R : R</dt><dd>${rr==null?"-":"1 : "+rr.toFixed(2)}</dd></div><div><dt>Lot</dt><dd>${f(t.lot)}</dd></div></dl>
+      ${t.reason?`<p class="reason">${esc(t.reason)}</p>`:""}
+      ${own?`<div class="acts"><button class="btn sm" data-edit="${esc(t.id)}">Edit</button><button class="btn sm" data-del="${esc(t.id)}">Delete</button></div>`:""}
+    </div>
+  </article>`;
+}
+
+$("#qSearch").addEventListener("input",render);$("#qPair").addEventListener("change",render);$("#qRes").addEventListener("change",render);
+
+/* ---------- form ---------- */
+const fmsg=(t,ok)=>{const m=$("#fmsg");m.textContent=t;m.className="msg"+(ok?" ok":"")};
+function setDir(v){dir=v;document.querySelectorAll("#fDir button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+$("#fDir").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setDir(b.dataset.v)});
+function updRR(){const r=rrOf(num($("#fEntry").value),num($("#fSl").value),num($("#fTp").value));$("#rr").textContent=r==null?"-":"1 : "+r.toFixed(2)}
+["#fEntry","#fSl","#fTp"].forEach(s=>$(s).addEventListener("input",updRR));
+
+function drawThumbs(){
+  $("#thumbs").innerHTML=keep.map((id,i)=>`<div><img src="/_blob/${encodeURIComponent(id)}" alt=""><button type="button" data-rk="${i}" aria-label="Remove screenshot">×</button></div>`).join("")+
+    pending.map((p,i)=>`<div><img src="${p.url}" alt=""><button type="button" data-rp="${i}" aria-label="Remove screenshot">×</button></div>`).join("");
+}
+$("#thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rk!=null)keep.splice(+b.dataset.rk,1);
+  if(b.dataset.rp!=null){const[p]=pending.splice(+b.dataset.rp,1);URL.revokeObjectURL(p.url)}
+  drawThumbs();
+});
+function addFiles(files){
+  if(!assets){fmsg("Screenshot upload isn't available for your account on this page. Ask the page owner to give you edit access.");return}
+  for(const f of files){if(f&&f.type.startsWith("image/"))pending.push({file:f,url:URL.createObjectURL(f)})}
+  drawThumbs();
+}
+$("#fFiles").addEventListener("change",e=>{addFiles(e.target.files);e.target.value=""});
+const drop=$("#drop");
+["dragenter","dragover"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(x=>drop.addEventListener(x,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+document.addEventListener("paste",e=>{
+  if(!me||viewing!==me||$("#app").hidden)return;
+  const imgs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
+  if(imgs.length){e.preventDefault();addFiles(imgs);fmsg(imgs.length+" screenshot pasted.",true)}
+});
+
+function resetForm(){
+  editId=null;keep=[];pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];
+  $("#tradeForm").reset();$("#fDate").value=today();setDir("Buy");updRR();drawThumbs();
+  $("#formTitle").textContent="New trade";$("#saveBtn").textContent="Save trade";$("#cancelEdit").hidden=true;fmsg("");
+}
+$("#cancelEdit").addEventListener("click",resetForm);
+
+function startEdit(id){
+  const t=trades.find(x=>x.id===id);if(!t||t.trader!==me)return;
+  resetForm();editId=id;
+  $("#fDate").value=t.date||today();$("#fPair").value=t.pair||"";setDir(t.dir||"Buy");
+  $("#fEntry").value=t.entry??"";$("#fSl").value=t.sl??"";$("#fTp").value=t.tp??"";$("#fLot").value=t.lot??"";
+  $("#fRes").value=t.result||"Open";$("#fPnl").value=t.pnl??"";$("#fReason").value=t.reason||"";
+  keep=[...(t.shots||[])];drawThumbs();updRR();
+  $("#formTitle").textContent="Edit trade";$("#saveBtn").textContent="Update trade";$("#cancelEdit").hidden=false;
+  $("#tradeForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+$("#tradeForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!me||!db)return;
+  const pair=$("#fPair").value.trim().toUpperCase();
+  if(!pair)return fmsg("Enter the trade pair.");
+  if(!$("#fDate").value)return fmsg("Choose the date.");
+  const btn=$("#saveBtn");btn.disabled=true;
+  try{
+    const shots=[...keep];
+    for(let i=0;i<pending.length;i++){
+      fmsg("Uploading screenshot "+(i+1)+" of "+pending.length+"…",true);
+      const r=await assets.upload(pending[i].file);shots.push(r.id);
+    }
+    fmsg("Saving…",true);
+    const old=editId?trades.find(x=>x.id===editId):null;
+    const id=editId||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
+    await db.doc("trades/"+id).set({
+      trader:me,date:$("#fDate").value,pair,dir,
+      entry:num($("#fEntry").value),sl:num($("#fSl").value),tp:num($("#fTp").value),lot:num($("#fLot").value),
+      result:$("#fRes").value,pnl:num($("#fPnl").value),reason:$("#fReason").value.trim(),shots,
+      createdAt:old&&old.createdAt||Date.now(),updatedAt:Date.now()
+    });
+    const was=!!editId;resetForm();fmsg(was?"Trade updated.":"Trade saved.",true);
+  }catch(err){fmsg("Could not save: "+(err&&err.message||err))}
+  finally{btn.disabled=false}
+});
+
+/* ---------- list actions ---------- */
+let delArm=null;
+$("#list").addEventListener("click",async e=>{
+  const v=e.target.closest("[data-view]"),ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
+  if(v)openViewer(v.dataset.view);
+  if(ed)startEdit(ed.dataset.edit);
+  if(dl){
+    const id=dl.dataset.del;
+    if(delArm!==id){delArm=id;dl.textContent="Tap again to delete";dl.classList.add("red");setTimeout(()=>{if(delArm===id){delArm=null;render()}},4000);return}
+    delArm=null;
+    try{await db.doc("trades/"+id).delete();if(editId===id)resetForm()}catch(err){dl.textContent="Could not delete"}
+  }
+});
+
+/* ---------- screenshot viewer ---------- */
+let vShots=[],vi=0,vT=null;
+function openViewer(id){const t=trades.find(x=>x.id===id);if(!t||!(t.shots||[]).length)return;vT=t;vShots=t.shots;vi=0;showShot();$("#viewer").hidden=false;$("#vClose").focus()}
+function showShot(){$("#vImg").src="/_blob/"+encodeURIComponent(vShots[vi]);$("#vCap").textContent=(vT.pair||"")+" · "+fmtDate(vT.date)+" · "+(vi+1)+" of "+vShots.length;$("#vPrev").disabled=$("#vNext").disabled=vShots.length<2}
+const step=d=>{vi=(vi+d+vShots.length)%vShots.length;showShot()};
+$("#vPrev").addEventListener("click",()=>step(-1));$("#vNext").addEventListener("click",()=>step(1));
+$("#vClose").addEventListener("click",()=>{$("#viewer").hidden=true});
+document.addEventListener("keydown",e=>{
+  if(!$("#viewer").hidden){if(e.key==="Escape")$("#viewer").hidden=true;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)}
+  else if(!$("#pwModal").hidden&&e.key==="Escape")$("#pwModal").hidden=true;
+});
+
+addEventListener("claude:export",e=>e.detail.setRows("#list",mine().map(t=>({Trader:TRADERS[t.trader]||t.trader,Date:t.date,Pair:t.pair,Direction:t.dir,Entry:t.entry??"",SL:t.sl??"",TP:t.tp??"",Lot:t.lot??"",Result:t.result,"P&L":t.pnl??"",Reason:t.reason||""}))));
+
+/* ---------- boot ---------- */
+resetForm();
+(async()=>{
+  try{db=await window.claude?.use?.("db")||null}catch(e){db=null}
+  try{assets=await window.claude?.use?.("assets")||null}catch(e){assets=null}
+  if(!assets)$("#dropTxt").textContent="Screenshot upload needs edit access to this page. Ask the page owner to share it with you as a Contributor or Editor.";
+  if(!db){lmsg("Saved data isn't available. Sign in to Claude and open this page from its link.");return}
+  try{mcp=await window.claude?.use?.("mcp")||null}catch(e){mcp=null}
+  const saved=store.get("tj_me");
+  if(saved){TRADERS[saved]=TRADERS[saved]||store.get("tj_name")||saved;enter(saved);
+    fetchLogins().then(rows=>{rows.forEach(r=>{TRADERS[r.id]=r.name||TRADERS[r.id]||r.id});const row=rows.find(r=>r.id===saved);if(row&&!row.active){$("#logout").click();lmsg("This ID is switched off in the login sheet.")}else renderTabs()}).catch(()=>{});
+  }
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
